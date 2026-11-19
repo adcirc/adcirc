@@ -1792,6 +1792,7 @@ Casey 180318: Added for NWS=13
       integer :: nhg ! node number temp
       real(8) :: bf ! blend factor for multiple sets of wind data
       integer :: i ! node loop counter
+      real(8) :: rampMete0 ! met ramp at the start time
 
       LOG_SCOPE_TRACED("coldStartMeteorologicalForcing", WIND_TRACING)
 
@@ -2075,9 +2076,63 @@ C....tcm v51.06.02: Added NWS=16,-16 for reading ASCII GFDL Met data
          WVNX1 = WVNX2
          WVNY1 = WVNY2
       endif
+      !
+      ! The pressure at the start time. The first time step interpolates
+      ! in time from PR2, so leaving PR2 at the background pressure
+      ! drops the atmospheric pressure gradient for the first step
+      ! whenever the met ramp is not 0 at the start (e.g. NRAMP = 0).
+      ! PR2 is set to the pressure that the time stepping forms at the
+      ! start time, with the met ramp there: from PRN1, the record at
+      ! WTIME1 = start time, for the interpolated formats, and from PRN2
+      ! for the parametric vortex models. NWS = 1 has no record at the
+      ! start time; NWS = 10 and 11 begin the first wind interval at the
+      ! background (PRN1); NWS = 15, 16, 29 and 30 keep the background.
+      ! With a met ramp that is 0 at the start, PR2 is unchanged.
+      rampMete0 = coldstartRampMete()
+      select case (abs(nws))
+      case (2, 4, 5, 6, 7, 12, 13, 14)
+         do i = 1, np
+            PR2(i) = PRBCKGRND_MH2O
+     &             + rampMete0*(PRN1(i) - PRBCKGRND_MH2O)
+         end do
+      case (8, 19, 20)
+         do i = 1, np
+            PR2(i) = PRBCKGRND_MH2O
+     &             + rampMete0*(PRN2(i) - PRBCKGRND_MH2O)
+         end do
+      end select
 
 C----------------------------------------------------------------------
       end subroutine coldstartMeteorologicalForcing
+C----------------------------------------------------------------------
+
+C----------------------------------------------------------------------
+C     F U N C T I O N   C O L D S T A R T   R A M P   M E T E
+C----------------------------------------------------------------------
+C     The met ramp at the start time of a cold start (time step 0). It
+C     mirrors RampMete in computeRampFunctions (src/timestep.F90) at
+C     IT = 0, TimeLoc = STATIM*86400: 1 for a zero ramp length or
+C     NRAMP = 0, 0 while the flux settling period holds the forcings off
+C     (NRAMP > 1), else the hyperbolic tangent ramp. Keep the two in
+C     step.
+C----------------------------------------------------------------------
+      real(8) function coldstartRampMete()
+      use global, only : nramp, drampmete, dunrampmete,
+     &   fluxsettlingtime, dtdp, statim
+      implicit none
+
+      if ((nramp.eq.0).or.(drampmete.lt.1.0d-6)) then
+         coldstartRampMete = 1.d0
+      elseif ((nramp.gt.1).and.
+     &        (int(fluxsettlingtime*86400.d0/dtdp).gt.0)) then
+         coldstartRampMete = 0.d0
+      else
+         coldstartRampMete =
+     &      tanh((2.d0*(statim - dunrampmete))/drampmete)
+      endif
+
+C----------------------------------------------------------------------
+      end function coldstartRampMete
 C----------------------------------------------------------------------
 
 
