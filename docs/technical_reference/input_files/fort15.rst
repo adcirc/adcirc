@@ -205,7 +205,7 @@ The basic file structure is shown below. Each line of input data is represented 
    :ref:`&TVWControl <TVWControl>` :ref:`use_TVW=logicalValue <use_TVW>`, :ref:`TVW_file='stringValue' <TVW_file>`, :ref:`nout_TVW =integerValue <nout_TVW>`, :ref:`touts_TVW =floatValue <touts_TVW>`, :ref:`toutf_TVW=floatValue <toutf_TVW>`, :ref:`nspool_TVW =integerValue <nspool_TVW>` /
    &WarnElevControl :ref:`WarnElev=floatValue <WarnElev>`, :ref:`ErrorElev=floatValue <ErrorElev>`, :ref:`WarnElevDump=logicalValue <WarnElevDump>`, :ref:`WarnElevDumpLimit=integerValue <WarnElevDumpLimit>` /
    :ref:`&waveCoupling <waveCoupling>` :ref:`WindWaveMultiplier=floatValue <WindWaveMultiplier>` /
-   :ref:`&wetDryControl <wetDryControl>` :ref:`outputNodeCode=logicalValue <outputNodeCode>`, :ref:`outputNOFF=logicalValue <outputNOFF>`, :ref:`noffActive=logicalValue <noffActive>` /
+   :ref:`&wetDryControl <wetDryControl>` :ref:`outputNodeCode=logicalValue <outputNodeCode>`, :ref:`outputNOFF=logicalValue <outputNOFF>`, :ref:`noffActive=logicalValue <noffActive>`, :ref:`gwceHistoryPrevWet=logicalValue <gwceHistoryPrevWet>` /
 
 Example
 -------
