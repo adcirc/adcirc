@@ -2946,7 +2946,7 @@ subdomainOn
 .. _wetDryControl:
 
 wetDryControl
-   Fortran namelist that can be used to turn on output of (1) the nodal wet/dry state to the nodecode.63 file and/or (2) the elemental wet/dry state to the noff.100 file. It can also be used to deactivate the use of elemental wet/dry state in the continuity and momentum equations by forcing all elements of the NOFF array to be 1.
+   Fortran namelist that can be used to turn on output of (1) the nodal wet/dry state to the nodecode.63 file and/or (2) the elemental wet/dry state to the noff.100 file. It can also be used to deactivate the use of elemental wet/dry state in the continuity and momentum equations by forcing all elements of the NOFF array to be 1. With :ref:`gwceHistoryPrevWet <gwceHistoryPrevWet>` it sets which elements the GWCE's time-history term uses. In parallel runs, adcprep writes the namelist to each subdomain fort.15 file.
 
 .. _inundationOutputControl:
 
@@ -2972,6 +2972,11 @@ outputNOFF
 
 noffActive
    NOFF is the name of elemental array in ADCIRC that holds the elemental wet/dry state. The noffActive logical variable can be used to completely disable the elemental wet dry state by setting NOFF to 1 (wet), always and everywhere, when set to '.false.'. The default value is '.true.'.
+
+.. _gwceHistoryPrevWet:
+
+gwceHistoryPrevWet
+   Optional logical value (:ref:`wetDryControl <wetDryControl>`), default .true.: the GWCE's time-history term (the previous time step's elevation change with the mass matrix) is assembled over the elements that were wet in the previous GWCE solve instead of those wet now, for both the consistent and the lumped GWCE (not the predictor-corrector form). The previous change was made over the elements wet then; with the current ones, an element that wets or dries between the two solves adds or removes water, mostly at advancing and receding wetting fronts. Elements whose wet state did not change between the two solves give the same result as with .false. The first time step after a cold or hot start uses the current wet state. Set .false. for the previous behaviour, with the history term over the elements wet now.
 
 .. _inundationOutput:
 
