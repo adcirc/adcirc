@@ -193,6 +193,8 @@ contains
 #endif
       real(8) :: totArea1, totArea2, eta2Avg
       integer :: tk_cnt(np)
+      integer :: nibwet(np)
+      real(8) :: levmax
       integer :: nbnctot
       integer :: i, j, k, l
       integer :: ie
@@ -959,8 +961,25 @@ contains
       !WET...Check for adjacent nodes and force nodes wet when attached
       !WET...to receiving barrier nodes
       !WET...
+      !...Only a node whose ground lies below the level of a receiving node
+      !   it shares an element with is wetted; otherwise a node on the crest
+      !   or on a dune next to the end of a barrier string is wetted with no
+      !   water and, held at its dry level, feeds both sides of the barrier
+      !   (NIBWET marks the nodes)
+      NIBWET(:) = 0
+      do IE = 1, NE
+         LEVMAX = -huge(1.d0)
+         do K = 1, 3
+            if (NIBNODECODE(NM(IE, K)) > 0) LEVMAX = max(LEVMAX, ETA2(NM(IE, K)))
+         end do
+         if (LEVMAX > -huge(1.d0)) then
+            do K = 1, 3
+               if (-DP(NM(IE, K)) < LEVMAX) NIBWET(NM(IE, K)) = 1
+            end do
+         end if
+      end do
       do I = 1, NP
-         if ((NIBCNT(I) > 0) .and. (NNODECODE(I) == 0)) then
+         if ((NIBCNT(I) > 0) .and. (NNODECODE(I) == 0) .and. (NIBWET(I) == 1)) then
             NNODECODE(I) = 1
          end if
       end do
