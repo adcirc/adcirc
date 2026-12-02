@@ -91,9 +91,9 @@ The following table is a summary of possible ``NWS`` values, their descriptions,
      - Wind velocity (10 minute averaged winds at 10m) and atmospheric pressure are provided in the OWI format on one or two rectangular (lat/lon) grid(s).
      - fort.22, fort.221-224
    * - 13, -13
-     - Ramped meteorological forcing
-     - Similar to NWS=5/-5, but applies a ramping function to the meteorological inputs over a user-specified time period
-     - fort.22
+     - Oceanweather Inc (OWI) NetCDF
+     - Wind velocity (10 m) and atmospheric pressure are read from an OWI NetCDF file with one or more (possibly moving) gridded overlays.
+     - fort.22.nc
    * - 14, -14
      - GRIB2/NetCDF
      - Wind velocity and atmospheric pressure are read from standardized meteorological formats (GRIB2 or NetCDF)
@@ -306,7 +306,7 @@ Detailed NWS Parameter Descriptions
     The time increment of the meteorological forcing is specified through WTIMINC in the fort.15 file. The wind and pressure fields are interpolated in space onto the ADCIRC grid and in time to synchronize the wind and pressure information with the model time step. Garret's formula is used to compute wind stress from wind velocity.
 
 **NWS = 13, -13**
-    Similar to NWS = 5/-5, but applies a ramping function to the meteorological inputs. Wind velocity and atmospheric pressure are read in at all grid nodes from the Single File Meteorological Forcing Input File. The positive/negative convention for time reference is the same as with NWS = 5/-5. The meteorological forcing is ramped up over a user-specified time period using the WRAMP parameter.
+    Wind velocity (10 m) and atmospheric pressure are read from an Oceanweather Inc (OWI) NetCDF file (fort.22.nc by default) that holds one or more gridded overlays as NetCDF4 groups. Overlay grids may be curvilinear, may move with the storm, and may each have their own time axis. The file name, cold start date and other options are set in the ``&owiWindNetcdf`` namelist in the fort.15 file, and WTIMINC sets the interval at which the grids are interpolated onto the mesh. NWS = 13 and NWS = -13 behave the same: times are always taken relative to ``NWS13ColdStartString``, also on hot start. See :ref:`NWS13 <nws13>` for details.
 
 **NWS = 14, -14**
     Wind velocity and atmospheric pressure are read in from NetCDF or GRIB2 format files. This option allows ADCIRC to directly read standardized meteorological formats. If NWS = 14, ADCIRC assumes data from the cold start time; if NWS = -14, ADCIRC assumes data from the hot start time. The files must include wind velocity components and sea level pressure on a regular grid with proper metadata.
