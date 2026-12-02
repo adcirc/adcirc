@@ -71,19 +71,22 @@ OWI-NWS13 Convention
 
 **Global Attributes**:
 
--  *group_order*: space separated list of group names reflecting their
-   appropriate rank/order
+-  *group_order*: space separated list of group names, from lowest to highest
+   priority. This list alone sets the overlay order: the first group is the
+   base grid, and each later group overwrites the earlier ones where it covers
+   the mesh. At most 30 groups are allowed.
 -  *conventions*: should include “OWI-NWS13“ (Climate Forecast conventions (CF)
-   seemingly don’t support NC groups)
+   seemingly don’t support NC groups). ADCIRC does not check this attribute.
 
 **Group Attributes**:
 
 -  *rank*: integer representing the order of overlay/precedence in application
-   to nodes
+   to nodes. This attribute is informational only: ADCIRC does not read it, and
+   the order comes from *group_order*. Keep the two consistent.
 
 **Group Dimensions**:
 
--  *time* – length of time dimension
+-  *time* – length of time dimension (at least 2 records per group)
 -  *yi* – number of rows in spatial grid description
 -  *xi* – number of columns in spatial grid description
 
@@ -94,8 +97,11 @@ OWI-NWS13 Convention
 -  *PSFC* (time, yi, xi), Surface Pressure (mb)
 -  *lon* (yi, xi) or (time, yi, xi), Longitude in Decimal Degrees
 -  *lat* (yi, xi) or (time, yi, xi), Latitude in Decimal Degrees
--  *time* (time), Datetime-number with units of “minutes from YYYY-mm-dd
-   HH:MM:SS”
+-  *time* (time), integer number of minutes, with units of exactly
+   “minutes since YYYY-MM-DD HH:MM:SS” (a ``T`` between date and time is also
+   accepted). The units string is read at fixed positions, so it must start
+   with ``minutes since`` followed by a single space. Only the first group's
+   *time* units are read, so all groups must use the same reference date.
 -  *clon* and *clat* (time), optional storm center coordinates for Powell drag
 
 Example
@@ -194,6 +200,11 @@ Notes
 -  Each group/sub-grid can define the timesteps independently, including start
    and stop times
 -  Fill Value (and NetCDF packing/compression), and ieee nan floats supported
+-  Grid longitudes must use the same convention as the mesh (for example
+   both -180 to 180, or both 0 to 360). Mesh nodes outside a grid's
+   longitude/latitude range are not touched by that grid.
+-  Mesh nodes not covered by any active grid get zero wind and a pressure of
+   1013 mb. A group is active only between its first and last time record.
 
 .. _fort.15_configuration:
 
@@ -203,16 +214,21 @@ fort.15 Configuration
 **WTIMINC**: configurable grid-to-mesh interpolation timestep in seconds,
 separate from the input data timesteps. If the file contains storm-following
 grids, there may be some utility in setting this finer than the input
-timestep(s).
+timestep(s). It should not be smaller than the model timestep **DTDP**.
 
 *&owiWindNetcdf* fort.15 namelist with all inputs quoted as strings
 
 -  *NWS13ColdStartString*: required cold start time of simulation formatted as
    'YYYYMMDD.HHMMSS'
 -  *NWS13WindMultiplier*: optional wind speed multiplier (**DWM** from
-   `NWS12 <NWS12>`__)
+   :ref:`NWS12 <nws12>`)
 -  *NWS13File*: optional file name for netCDF file ( *fort.22.nc* default )
--  *NWS13GroupForPowell*: optional group # to use for Powell drag
+-  *NWS13GroupForPowell*: optional group # (position in *group_order*) whose
+   *clon*/*clat* are used for Powell drag. The default, 0, uses any group that
+   provides them; when several do, the last one in *group_order* wins.
+
+*NWS13ColdStartString* is the date and time of model time zero (the cold
+start), also when hot starting. NWS = 13 and NWS = -13 behave the same.
 
 *example*:
 
@@ -258,7 +274,13 @@ Step 1: Time/space on input grid(s)
 
 Input fields are interpolated on the input grid (in time, and space if
 necessary) to the intermediate timesteps specified in the *fort.15* parameter
-**WTIMINC**.
+**WTIMINC**. For moving grids the longitude and latitude arrays are also
+interpolated linearly in time.
+
+Wind speed is interpolated separately from the wind components, here and in
+Step 2: the interpolated U/V give only the direction, and the wind vector is
+then rescaled to the interpolated speed. This avoids the loss of speed that
+linear interpolation of the components causes where the wind turns.
 
 .. _step_2_apply_intermediate_input_grid_to_mesh:
 
@@ -266,12 +288,15 @@ Step 2: Apply intermediate input grid to mesh
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The gridded intermediate timesteps are interpolated in space on to the ADCIRC
-mesh, appropriately overlaying multiple input grids by rank as supplied. At this
-point the inputs are represented on the mesh at **WTIMINC** timesteps.
+mesh, appropriately overlaying multiple input grids in *group_order* order.
+Each mesh node is interpolated from the four corners of the grid cell that
+contains it; a cell with a missing (NaN) corner is not used for that grid.
+At this point the inputs are represented on the mesh at **WTIMINC** timesteps.
 
-**NB:** For the lowest ranked overlay, the grid-to-mesh interpolation weights
-are pre-computed, which means that this grid cannot be a storm-following moving
-grid. For all additional overlays, the weights are dynamically updated.
+**NB:** For the lowest ranked overlay (the first group in *group_order*), the
+grid-to-mesh interpolation weights are pre-computed from its first time
+record, which means that this grid cannot be a storm-following moving grid.
+For all additional overlays, the weights are dynamically updated.
 
 .. _step_3_time_interpolation_to_model_timestep:
 
