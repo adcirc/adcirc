@@ -1814,7 +1814,7 @@ contains
       use BOUNDARIES, only: BARINCFSB, BARINCFSP, &
                             NVELL, IBCONN, BARINHT, CSII, SIII
       use GLOBAL, only: NIBNODECODE, TVW, NODECODE, UU1, VV1
-      use WEIR_PAIRS, only: WEIR_TOTAL_HEAD
+      use WEIR_PAIRS, only: WEIR_TOTAL_HEAD, TOWARD_PARTNER
       implicit none
       integer, intent(IN), target :: BARRIER_INDEX
       integer, intent(IN), target :: BOUNDARY
@@ -1828,7 +1828,7 @@ contains
       integer, pointer :: I, J, K
       real(8) :: RBARWL1, RBARWL2
       real(8) :: RBARWL1F, RBARWL2F
-      real(8) :: RBARWE1, RBARWE2, VN
+      real(8) :: RBARWE1, RBARWE2, VN, SN
 
       LOG_SCOPE_TRACED("COMPUTE_INTERNAL_BOUNDARY_FLUX", WEIR_BOUNDARY_TRACING)
 
@@ -1903,16 +1903,18 @@ contains
 #endif
       !..............With WEIR_TOTAL_HEAD, each side reads its total head: its
       !              level above the crest plus the velocity head of its velocity
-      !              toward the weir at time level n (this entry's outward normal
-      !              on this side, its reverse on the other side). The levels
+      !              toward the weir at time level n (this entry's normal turned
+      !              toward the partner node on this side, its reverse on the other
+      !              side). The levels
       !              still decide the direction and whether a side can spill; the
       !              receiving side's level is used as is in the formula.
       RBARWE1 = RBARWL1
       RBARWE2 = RBARWL2
       if (WEIR_TOTAL_HEAD) then
-         VN = max(UU1(NNBB1)*CSII(I) + VV1(NNBB1)*SIII(I), 0.d0)
+         SN = TOWARD_PARTNER(I, NNBB1, NNBB2)
+         VN = max(SN*(UU1(NNBB1)*CSII(I) + VV1(NNBB1)*SIII(I)), 0.d0)
          RBARWE1 = RBARWL1 + VN*VN/(2.d0*G)
-         VN = max(-(UU1(NNBB2)*CSII(I) + VV1(NNBB2)*SIII(I)), 0.d0)
+         VN = max(-SN*(UU1(NNBB2)*CSII(I) + VV1(NNBB2)*SIII(I)), 0.d0)
          RBARWE2 = RBARWL2 + VN*VN/(2.d0*G)
       end if
       RBARWL1F = 2.d0*RBARWE1/3.d0
