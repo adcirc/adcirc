@@ -123,7 +123,7 @@ module WEIR_PAIRS
 #endif
 
    public :: WEIR_PAIRS_SETUP, WEIR_PAIRS_SYNC_MARKS, WEIR_PAIRS_SOLVE_LUMPED, WEIR_OVERFLOW, &
-             WEIR_PAIRS_GRAPH, WEIR_PAIRS_LINEARIZE, WEIR_PAIRS_FINISH, &
+             WEIR_PAIRS_GRAPH, WEIR_PAIRS_LINEARIZE, WEIR_PAIRS_FINISH, TOWARD_PARTNER, &
              WEIR_BLOCKS_SETUP, WEIR_BLOCKS_HALF, WEIR_BLOCKS_FULL, WEIR_BLOCKS_LOCAL, &
              WEIR_BLOCKS_BT, WEIR_BLOCKS_DT
 #ifdef CMPI
@@ -326,9 +326,25 @@ contains
    end function PAIR_FLOW
 
    !-----------------------------------------------------------------------
+   !  TOWARD_PARTNER: +1 if the normal (CSII, SIII) of boundary entry I, at
+   !  node NA, points toward its partner NB across the barrier, -1 if it
+   !  points away. The normal is the outward one, toward the partner, when
+   !  the barrier strings are listed in ADCIRC's order; in a mesh that lists
+   !  them the other way it points away.
+   !-----------------------------------------------------------------------
+   real(8) function TOWARD_PARTNER(I, NA, NB)
+      use MESH, only: X, Y
+      use BOUNDARIES, only: CSII, SIII
+      implicit none
+      integer, intent(IN) :: I, NA, NB
+      TOWARD_PARTNER = sign(1.d0, CSII(I)*(X(NB) - X(NA)) + SIII(I)*(Y(NB) - Y(NA)))
+   end function TOWARD_PARTNER
+
+   !-----------------------------------------------------------------------
    !  SET_VELOCITY_HEADS: each side's velocity head toward the weir, from
-   !  the node's velocity at time level n along the side's outward normal
-   !  (zero for a velocity away from the weir, or without WEIR_TOTAL_HEAD)
+   !  the node's velocity at time level n along the side's normal, turned
+   !  toward the partner node (zero for a velocity away from the weir, or
+   !  without WEIR_TOTAL_HEAD)
    !-----------------------------------------------------------------------
    subroutine SET_VELOCITY_HEADS()
       use GLOBAL, only: UU1, VV1
@@ -341,9 +357,11 @@ contains
       VHB = 0.d0
       if (.not. WEIR_TOTAL_HEAD) return
       do P = 1, NPAIR
-         vn = max(UU1(NBV(PA(P)))*CSII(PA(P)) + VV1(NBV(PA(P)))*SIII(PA(P)), 0.d0)
+         vn = max(TOWARD_PARTNER(PA(P), NBV(PA(P)), NBV(PB(P))) &
+                  *(UU1(NBV(PA(P)))*CSII(PA(P)) + VV1(NBV(PA(P)))*SIII(PA(P))), 0.d0)
          VHA(P) = vn*vn/(2.d0*G)
-         vn = max(UU1(NBV(PB(P)))*CSII(PB(P)) + VV1(NBV(PB(P)))*SIII(PB(P)), 0.d0)
+         vn = max(TOWARD_PARTNER(PB(P), NBV(PB(P)), NBV(PA(P))) &
+                  *(UU1(NBV(PB(P)))*CSII(PB(P)) + VV1(NBV(PB(P)))*SIII(PB(P))), 0.d0)
          VHB(P) = vn*vn/(2.d0*G)
       end do
    end subroutine SET_VELOCITY_HEADS
