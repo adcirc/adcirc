@@ -528,7 +528,9 @@ contains
             do I = 1, NP
                DPTMP = bTRatio*(DP2(I) - DP1(I))
                DPTMP2 = DP1(I) + DPTMP
-               DPTMP = DP(I) - DPTMP2
+               ! Increase of the depth over this step: the level is lowered by it,
+               ! so that the total water depth is unchanged
+               DPTMP = DPTMP2 - DP(I)
                DP(I) = DPTMP2
                ETA2(I) = ETA2(I) - DPTMP
             end do
@@ -570,7 +572,9 @@ contains
             do I = 1, NP
                DPTMP = bTRatio*(DP2(I) - DP1(I))
                DPTMP2 = DP1(I) + DPTMP
-               DPTMP = DP(I) - DPTMP2
+               ! Increase of the depth over this step: the level is lowered by it,
+               ! so that the total water depth is unchanged
+               DPTMP = DPTMP2 - DP(I)
                DP(I) = DPTMP2
                ETA2(I) = ETA2(I) - DPTMP
             end do
