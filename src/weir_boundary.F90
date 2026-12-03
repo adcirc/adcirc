@@ -180,6 +180,7 @@ module TIME_VARYING_WEIR_BOUNDARY
       integer :: LOOP !...Should this schedule loop?
       integer :: NLOOPS !...How many times should it loop
       integer :: LOOPSCOMPLETE !...How many loops we've completed
+      logical :: STARTED !...Has the current section begun?
       integer, pointer :: NSECTIONS !...How many sections are in the schedule
       real(8) :: PREVEND !...Previous schedule end
       real(8) :: BARHT_START !...Starting barrier height
@@ -761,9 +762,10 @@ contains
       real(8) :: PREVEND
       real(8) :: BARHT_START
       real(8) :: OFFSET
+      real(8) :: RELTIME
       integer :: MYSEC
       integer :: NNBB1, NNBB2
-      real(8), parameter :: eps = epsilon(1d0)
+      real(8), parameter :: ttol = 1d-6 !...time tolerance (s)
       character(1024) :: ScratchMessage
 
       LOG_SCOPE_TRACED("COMPUTE_BARRIER_HEIGHT_SCHEDULE", WEIR_BOUNDARY_TRACING)
@@ -781,16 +783,26 @@ contains
       MYSEC = BAR_SCHEDULE(MYIDX)%MYSEC
       PREVEND = BAR_SCHEDULE(MYIDX)%PREVEND
       OFFSET = BAR_SCHEDULE(MYIDX)%OFFSET
+      RELTIME = TIMELOC - PREVEND - OFFSET
 
-      !...............IF THIS IS THE FIRST TIMESTEP IN THIS SECTINO OF THE
+      !...............A SECTION BEGINS AT THE FIRST TIME STEP AT OR AFTER ITS START
+      !               TIME AND CONCLUDES AT THE FIRST ONE AT OR AFTER ITS END TIME.
+      !               A SECTION THAT STARTS WHERE THE PREVIOUS ONE ENDS (OR THE
+      !               FIRST SECTION OF THE NEXT LOOP) BEGINS AT THE NEXT TIME STEP;
+      !               ITS ELEVATION IS INTERPOLATED IN TIME FROM ITS START TIME, SO
+      !               THE BARRIER FOLLOWS THE SCHEDULE WITHOUT A STEP. BETWEEN
+      !               SECTIONS THE BARRIER KEEPS ITS ELEVATION.
+
+      !...............IF THIS IS THE FIRST TIMESTEP IN THIS SECTION OF THE
       !               SCHEDULE, THEN SET UP THE VARIABLES NEEDED
-      if (abs(BAR_SCHEDULE(MYIDX)%SECTION(MYSEC)%BAR_DEG_START - &
-              (TIMELOC - PREVEND - OFFSET)) < eps) then
+      if ((.not. BAR_SCHEDULE(MYIDX)%STARTED) .and. &
+          (RELTIME >= BAR_SCHEDULE(MYIDX)%SECTION(MYSEC)%BAR_DEG_START - ttol)) then
+         BAR_SCHEDULE(MYIDX)%STARTED = .true.
 
          !...................THIS IS THE BARRIER HEIGHT AT THE START OF THIS
-         !                   PORTION OF THE SCHEDULE. SAVE IT FOR LINEAR
-         !                   INTERPOLATION
-         BARHT_START = BARINHT2(MYIDX)
+         !                   PORTION OF THE SCHEDULE, THE PRESENT ONE. SAVE IT
+         !                   FOR LINEAR INTERPOLATION
+         BARHT_START = BAR_HEIGHT
          BAR_SCHEDULE(MYIDX)%BARHT_START = BARHT_START
 
          !...................GET THE NODE NUMBER
@@ -879,8 +891,8 @@ contains
          !...................THIS IS THE END OF A SCHEDULE SECTION, WE NEED TO
          !                   INCREMENT COUNTERS AND PREPARE FOR THE NEXT SECTION
          !                   OF THE SCHEDULE
-      elseif (abs(BAR_SCHEDULE(MYIDX)%SECTION(MYSEC)% &
-                  BAR_DEG_END - (TIMELOC - PREVEND - OFFSET)) < eps) then
+      elseif (BAR_SCHEDULE(MYIDX)%STARTED .and. &
+              (RELTIME >= BAR_SCHEDULE(MYIDX)%SECTION(MYSEC)%BAR_DEG_END - ttol)) then
 
          !...................GET NODE NUMBER AND INFORM SCREEN AND UNIT 16
          NNBB1 = NBV(MYIDX)
@@ -891,12 +903,14 @@ contains
 #endif
          call allMessage(INFO, ScratchMessage)
 
-         !...................CALL THE LAST LINEAR INTERPOLATION
+         !...................CALL THE LAST LINEAR INTERPOLATION, AT THE END TIME
+         !                   OF THE SECTION (THE FINAL ELEVATION)
          BARHT_START = BAR_SCHEDULE(MYIDX)%BARHT_START
-         call COMPUTE_BARRIER_HEIGHT_LINEAR(MYIDX, TIMELOC, &
+         call COMPUTE_BARRIER_HEIGHT_LINEAR(MYIDX, BAR_DEG_END(MYIDX), &
                                             BAR_HEIGHT_CURRENT, BAR_HEIGHT, BARHT_START)
 
          !...................INCREMENT SCHEDULE SECTION
+         BAR_SCHEDULE(MYIDX)%STARTED = .false.
          BAR_SCHEDULE(MYIDX)%MYSEC = MYSEC + 1
 
          !...................CHECK TO SEE IF THIS IS THE END OF THE SCHEDULE.
@@ -932,10 +946,7 @@ contains
 
          !...............THE CASE FOR THE MIDDLE OF THE SCHEDULE. CONTINUE WITH
          !               THE INTERPOLATION
-      elseif ((BAR_SCHEDULE(MYIDX)%SECTION(MYSEC)%BAR_DEG_START &
-               < TIMELOC - PREVEND - OFFSET) .and. &
-              (BAR_SCHEDULE(MYIDX)%SECTION(MYSEC)%BAR_DEG_END &
-               > TIMELOC - PREVEND - OFFSET)) then
+      elseif (BAR_SCHEDULE(MYIDX)%STARTED) then
          BARHT_START = BAR_SCHEDULE(MYIDX)%BARHT_START
          call COMPUTE_BARRIER_HEIGHT_LINEAR(MYIDX, TIMELOC, &
                                             BAR_HEIGHT_CURRENT, BAR_HEIGHT, BARHT_START)
@@ -1382,7 +1393,7 @@ contains
             BAR_DEG_END = TimeEndDay*86400d0 + &
                           TimeEndHour*3600d0 + &
                           TimeEndMin*60d0 + &
-                          TimeStartSec + &
+                          TimeEndSec + &
                           HOTSEC
             MYSCHED%SECTION(I)%BAR_DEG_START = BAR_DEG_START
             MYSCHED%SECTION(I)%BAR_DEG_END = BAR_DEG_END
@@ -1480,6 +1491,7 @@ contains
                   SCHEDULE_LIST(I)
                BAR_SCHEDULE(INDEX1)%SID = I
                BAR_SCHEDULE(INDEX1)%MYSEC = 1
+               BAR_SCHEDULE(INDEX1)%STARTED = .false.
                BAR_SCHEDULE(INDEX1)%LOOP = LOOP
                BAR_SCHEDULE(INDEX1)%NLOOPS = NLOOPS
                BAR_SCHEDULE(INDEX1)%NSECTIONS => &
@@ -1494,6 +1506,7 @@ contains
                      SCHEDULE_LIST(I)
                   BAR_SCHEDULE(INDEX2)%SID = I
                   BAR_SCHEDULE(INDEX2)%MYSEC = 1
+                  BAR_SCHEDULE(INDEX2)%STARTED = .false.
                   BAR_SCHEDULE(INDEX2)%LOOP = LOOP
                   BAR_SCHEDULE(INDEX2)%NLOOPS = NLOOPS
                   BAR_SCHEDULE(INDEX2)%NSECTIONS => &
