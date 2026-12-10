@@ -5,6 +5,7 @@
 !------------------------------------------------------
 !LOG-----------------
 !
+#include "logging_macros.h"
 module adc_mod
 
   !-----------------------------------------------------------------------------
@@ -963,8 +964,8 @@ module adc_mod
     !-----+---------+---------+---------+---------+---------+---------+
     subroutine read14femesh(meshfileName, nn, vx, etov, etog, bxy, nodeLabel)
         use mod_io, only: openFileForRead
-        use mod_logging, only : setMessageSource, &
-                unsetMessageSource, allMessage, nabout, ERROR
+        use mod_logging, only : t_log_scope, init_log_scope, &
+                allMessage, nabout, ERROR
         use hashtable, only : ipair, dict, add_ipair, find, close_dict
         use mesh, only : terminate
 
@@ -995,10 +996,7 @@ module adc_mod
         ! map node labels to numbers
         type(ipair), allocatable, target :: node_dict_tmp(:)
 
-        call setMessageSource(trim(meshfileName))
-#if defined(MESH_TRACE) || defined(ALL_TRACE)
-        call allMessage(DEBUG, "Enter.")
-#endif
+        LOG_SCOPE_TRACED("read14femesh", MESH_TRACING)
 
         ! initialization
         lineNum = 1
@@ -1092,10 +1090,6 @@ module adc_mod
         !call logMessage(INFO,'Finished reading mesh file coordinates, ' &
         !        // 'connectivity, and boundary data.')
 
-#if defined(MESH_TRACE) || defined(ALL_TRACE)
-        call allMessage(DEBUG, "Return.")
-#endif
-        call unsetMessageSource() ;
 
         return
 

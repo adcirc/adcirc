@@ -9,12 +9,13 @@
 !
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
+#include "logging_macros.h"
       MODULE Couple2Swan_modif
 
 #define ONLY_COMP_FORCES
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
-      USE mod_logging, ONLY : setMessageSource, unsetMessageSource, &
+      USE mod_logging, ONLY : t_log_scope, init_log_scope, &
                 allMessage, DEBUG, ECHO, INFO, WARNING, ERROR
 
       IMPLICIT NONE
@@ -74,10 +75,7 @@
 
       REAL(8) :: TOTALAREA
 
-      call setMessageSource("ComputeWaveDrivenForces")
-#if defined(COUPLE2SWAN_TRACE) || defined(ALL_TRACE)
-      call allMessage(DEBUG,"Enter.")
-#endif
+      LOG_SCOPE_TRACED("ComputeWaveDrivenForces", COUPLE2SWAN_TRACING)
 
 !... Check whether radiation stresses have already been computed.
 !... If not, then apply forces of zero.
@@ -257,10 +255,6 @@
 
       ENDIF
 
-#if defined(COUPLE2SWAN_TRACE) || defined(ALL_TRACE)
-      call allMessage(DEBUG,"Return.")
-#endif
-      call unsetMessageSource()
       RETURN
 !-----------------------------------------------------------------------
       END SUBROUTINE ComputeWaveDrivenForces
