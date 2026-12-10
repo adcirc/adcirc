@@ -68,6 +68,9 @@ function(adcirc_create_interface_libraries)
     target_compile_options(adcirc_swan_compiler_flags INTERFACE "-w")
   elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "PGI" OR CMAKE_Fortran_COMPILER_ID STREQUAL "NVHPC")
     target_compile_options(adcirc_swan_compiler_flags INTERFACE "-Minform=severe")
+  elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "Cray")
+    # -m4 reports errors only; -dC relaxes call site checking, as -fallow-argument-mismatch does for gfortran
+    target_compile_options(adcirc_swan_compiler_flags INTERFACE "-m4" "-dC")
   endif()
 
   # ====================================================================================================================

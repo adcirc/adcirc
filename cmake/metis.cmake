@@ -78,7 +78,7 @@ if(${CMAKE_C_COMPILER_ID} MATCHES "GNU")
             -Wno-incompatible-pointer-types
             -Wno-shift-op-parentheses
             -Wno-format-security)
-elseif(${CMAKE_C_COMPILER_ID} MATCHES "AppleClang")
+elseif(${CMAKE_C_COMPILER_ID} MATCHES "AppleClang" OR ${CMAKE_C_COMPILER_ID} STREQUAL "CrayClang")
   target_compile_options(
     adcirc_metis
     PRIVATE -Wno-implicit-function-declaration

@@ -27,6 +27,9 @@ function(add_strict_compiler_flags)
     set(STRICT_FLAGS
         "-Werror -Wall -Wextra -Wconversion -pedantic -fimplicit-none -Wuninitialized -Wsurprising -Wuse-without-only -Wimplicit-procedure -Winteger-division -Wconversion-extra"
     )
+  elseif(${CMAKE_Fortran_COMPILER_ID} STREQUAL "Cray")
+    # -eI is Cray's implicit none; -m2 reports cautions as well as warnings and errors
+    set(STRICT_FLAGS "-eI -m2")
   else()
     message(WARNING "No developer compiler flags defined for ${CMAKE_Fortran_COMPILER_ID}. No action taken.")
   endif()
