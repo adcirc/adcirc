@@ -102,7 +102,7 @@ contains
       call computeTimeVariables(IT, TimeLoc, TimeH)
       call computeRampFunctions(IT, TimeLoc)
       call shiftTimeLevels(IT)
-      call updateAbsorbingLayerBoundary(TimeLoc, TimeH)
+      call updateAbsorbingLayerBoundary(IT, TimeLoc, TimeH)
       if (NDDT /= 0) call updateTimeDependentBathymetry(TimeLoc)
       call computeBottomFriction(IT)
       call updateIceFields(TimeLoc)
@@ -163,8 +163,9 @@ contains
 !-----------------------------------------------------------------------
    subroutine applyTidePotentialForcing(TimeLoc, TimeH)
       use mod_tidepotential, only: tidePotential
-      use global, only: NTIP, TIP2, NTIF, RampTip, PERT, FACET, &
+      use global, only: NTIP, TIP2, NTIF, PERT, FACET, &
                         AMIGT, FFT, TPK, ETRF, SALTPHA, SALTAMP, L_N
+      use mod_ramp, only: RampTip
       use mesh, only: np, SLAM
       implicit none
       real(8), intent(in) :: TimeLoc, TimeH
@@ -326,89 +327,30 @@ contains
 !-----------------------------------------------------------------------
 !> @brief Calculate temporal ramp functions for forcing terms
 !>
-!> Computes hyperbolic tangent ramp functions for gradual introduction of
-!> boundary elevation, wind/pressure, tidal potential, and wave radiation
-!> stress forcing. Handles special cases for flux settling periods.
+!> Sets the ramp functions in mod_ramp for the time step, from the time
+!> step's time and the time since the flux settling period ended.
 !>
 !> @param[in] IT      Current timestep number
 !> @param[in] TimeLoc Current simulation time (seconds)
 !-----------------------------------------------------------------------
    subroutine computeRampFunctions(IT, TimeLoc)
-      use global, only: NRamp, Ramp, RampExtFlux, RampIntFlux, &
-                        RampElev, RampTip, RampMete, RampWRad, &
-                        DRamp, DRampExtFlux, DRampIntFlux, DRampElev, &
-                        DRampTip, DRampMete, DRampWRad, DUnRampMete, &
-                        FluxSettlingIT, DTDP, STATIM, CHOTHS
+      use global, only: DTDP, STATIM, CHOTHS
+      use mod_ramp, only: FluxSettlingIT, updateRamps
       implicit none
 
       integer, intent(in) :: IT
       real(8), intent(in) :: TimeLoc
       real(8) :: TimeLocFluxSettling
 
-      !     jgf46.08 Calculate ramp functions.
-      !     jgf46.21 Modify to match behavior of 46.02
-      if (NRamp == 0) then
-         Ramp = 1.0d0
-         RampExtFlux = 1.0d0
-         RampIntFlux = 1.0d0
-         RampElev = 1.0d0
-         RampTip = 1.0d0
-         RampMete = 1.0d0
-         RampWRad = 1.0d0
-      else
-         Ramp = tanh((2.d0*TimeLoc/86400.d0)/DRamp)
-         RampExtFlux = tanh((2.d0*TimeLoc/86400.d0)/DRampExtFlux)
-         RampIntFlux = tanh((2.d0*TimeLoc/86400.d0)/DRampIntFlux)
-         RampElev = tanh((2.d0*TimeLoc/86400.d0)/DRampElev)
-         RampTip = tanh((2.d0*TimeLoc/86400.d0)/DRampTip)
-         RampMete = tanh((2.d0*(TimeLoc/86400.d0 - DUnRampMete))/DRampMete)
-         RampWRad = tanh((2.d0*TimeLoc/86400.d0)/DRampWRad)
+      ! Time since the flux settling period ended
+      TimeLocFluxSettling = dble(IT - FluxSettlingIT - 10)*DTDP &
+                            + STATIM*86400.d0
+      if (CHOTHS) then
+         TimeLocFluxSettling = dble(IT - FluxSettlingIT - 10)*DTDP &
+                               + (hotstart_start_time - hotstart_reference_time)*86400.d0
       end if
 
-      !     jgf46.21 If there is an external flux (i.e. river) boundary, turn
-      !     off all forcings except the river flux forcing for the duration of
-      !     the FluxSettlingTime. When the FluxSettlingTime has ended, turn
-      !     all forcings back on.
-      if (NRamp > 1 .and. FluxSettlingIT > 0) then
-         if (IT < (FluxSettlingIT + 10)) then
-            Ramp = 0.0d0
-            RampIntFlux = 0.0d0
-            RampElev = 0.0d0
-            RampTip = 0.0d0
-            RampMete = 0.0d0
-            RampWRad = 0.0d0
-         else
-            TimeLocFluxSettling = dble(IT - FluxSettlingIT - 10)*DTDP &
-                                  + STATIM*86400.d0
-            if (CHOTHS) then
-               TimeLocFluxSettling = dble(IT - FluxSettlingIT - 10)*DTDP &
-                                     + (hotstart_start_time - hotstart_reference_time)*86400.d0
-            end if
-
-            Ramp = tanh((2.d0*TimeLocFluxSettling/86400.d0)/DRamp)
-            RampIntFlux = tanh((2.d0 &
-                                *TimeLocFluxSettling/86400.d0)/DRampIntFlux)
-            RampElev = tanh((2.d0 &
-                             *TimeLocFluxSettling/86400.d0)/DRampElev)
-            RampTip = tanh((2.d0 &
-                            *TimeLocFluxSettling/86400.d0)/DRampTip)
-            if (NRamp /= 8) then
-               RampMete = tanh((2.d0 &
-                                *TimeLocFluxSettling/86400.d0)/DRampMete)
-            end if
-            RampWRad = tanh((2.d0 &
-                             *TimeLocFluxSettling/86400.d0)/DRampWRad)
-         end if
-      end if
-
-      ! jgf49.44: Cover the case where the ramp length is zero.
-      if (DRamp < 1.0d-6) Ramp = 1.0d0
-      if (DRampExtFlux < 1.0d-6) RampExtFlux = 1.0d0
-      if (DRampIntFlux < 1.0d-6) RampIntFlux = 1.0d0
-      if (DRampElev < 1.0d-6) RampElev = 1.0d0
-      if (DRampTip < 1.0d-6) RampTip = 1.0d0
-      if (DRampMete < 1.0d-6) RampMete = 1.0d0
-      if (DRampWRad < 1.0d-6) RampWRad = 1.0d0
+      call updateRamps(IT, TimeLoc, TimeLocFluxSettling)
 
    end subroutine computeRampFunctions
    !-----------------------------------------------------------------------
@@ -425,8 +367,9 @@ contains
 !> @param[out] TimeH   Harmonic analysis reference time (seconds)
 !-----------------------------------------------------------------------
    subroutine computeTimeVariables(IT, TimeLoc, TimeH)
-      use global, only: CHOTHS, FluxSettlingTime, FluxSettlingIT, &
+      use global, only: CHOTHS, &
                         DTDPHS, DTDP, STATIM, REFTIM, ITHS
+      use mod_ramp, only: setFluxSettlingSteps
       implicit none
 
       integer, intent(in) :: IT
@@ -435,9 +378,9 @@ contains
       !     kmd48.33bc - changed for timestep changes in the hot start files
       !     jgf46.21 Combined flux/radiation b.c. for rivers
       if (CHOTHS) then
-         FluxSettlingIT = int(FluxSettlingTime*86400.d0/DTDPHS)
+         call setFluxSettlingSteps(DTDPHS)
       else
-         FluxSettlingIT = int(FluxSettlingTime*86400.d0/DTDP)
+         call setFluxSettlingSteps(DTDP)
       end if
 
       !     Compute master time referenced to beginning of model run
@@ -729,15 +672,16 @@ contains
    subroutine updateWaveRadiationStress(TimeLoc)
       use global, only: NRS, RSTIME1, RSTIME2, RSTIMINC, &
                         RSNX1, RSNY1, RSNX2, RSNY2, WSX2, WSY2, &
-                        RSNXOUT, RSNYOUT, ENDWAVE, Limit_WaveStressGrad, &
-                        RampWRad
+                        RSNXOUT, RSNYOUT, ENDWAVE, Limit_WaveStressGrad
+      use mod_ramp, only: RampWRad
       use ADC_CONSTANTS, only: WaveStressGrad_Cap
       use mesh, only: NP
       use wind, only: RSGET
       use mod_rs2, only: RS2GET
 #ifdef CSWAN
-      use global, only: NWS, wvnxout, wvnyout, RampMete, &
+      use global, only: NWS, wvnxout, wvnyout, &
                         SWAN_RSNX1, SWAN_RSNX2, SWAN_RSNY1, SWAN_RSNY2
+      use mod_ramp, only: RampMete
       use ADC_CONSTANTS, only: waveWindMultiplier
       use owiwind, only: windMultiplier
       use couple2swan, only: coupwind, swan_wx2, swan_wy2, &

@@ -2597,7 +2597,8 @@ C     ----------------------------------------------------------------
       SUBROUTINE Apply2DInternalWaveDrag(NP, TK, TKM, U, V, DP,
      & IT)      
       USE GLOBAL, ONLY: CBaroclinic, CORIF, DTDP, NB, NM, IDEN,
-     &                  IFSPROTS, RAMP
+     &                  IFSPROTS
+      USE mod_ramp, ONLY : Ramp
       USE MESH, ONLY: DRVMAP2DSPVEC, UVECTMP, VVECTMP, RVELF
       USE INTERNALTIDE, ONLY: UBar, VBar, UNTIDE
       IMPLICIT NONE

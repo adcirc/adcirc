@@ -362,7 +362,7 @@ BND_MSRC   =  boundaries.F
 PREP_MSRC  =  presizes.F
 PGLO_MSRC  =  pre_global.F
 3D_MSRC    =  global_3dvs.F
-ADC_MSRC   =  version.F90 sizes.F90 constants.F90 global.F
+ADC_MSRC   =  version.F90 sizes.F90 constants.F90 global.F ramp.F90
 POST_MSRC  =  post_global.F
 HARM_MSRC  =  harmonic_analysis.F90
 VORT_MSRC  =  vortex.F
@@ -792,23 +792,24 @@ $(O_DIR)version.o     :  version.F90
 $(O_DIR)sizes.o       :  sizes.F90
 $(O_DIR)constants.o   :  constants.F90 $(O_DIR)sizes.o
 $(O_DIR)global.o      :  global.F  $(O_DIR)sizes.o $(O_DIR)constants.o $(O_DIR)kdtree2.o $(O_DIR)logging.o
+$(O_DIR)ramp.o        :  ramp.F90 $(O_DIR)terminate.o
 $(O_DIR)internaltide.o : internaltide.F90 $(O_DIR)sizes.o $(O_DIR)global.o
 $(O_DIR)gl2loc_mapping.o : gl2loc_mapping.F90 $(O_DIR)sizes.o $(O_DIR)global.o
 
 ifeq ($(BUILDTYPE),$(filter $(BUILDTYPE),$(LIBADC) $(PARALLEL_ADCIRC) padcswan))
-$(O_DIR)nodalattr.o   :  nodalattr.F  $(O_DIR)sizes.o $(O_DIR)global.o $(O_DIR)netcdf_error.o $(O_DIR)mesh.o $(O_DIR)hashtable.o $(O_DIR)messenger.o $(O_DIR)terminate.o $(O_DIR)internaltide.o $(O_DIR)subgridLookup.o
+$(O_DIR)nodalattr.o   :  nodalattr.F  $(O_DIR)ramp.o $(O_DIR)sizes.o $(O_DIR)global.o $(O_DIR)netcdf_error.o $(O_DIR)mesh.o $(O_DIR)hashtable.o $(O_DIR)messenger.o $(O_DIR)terminate.o $(O_DIR)internaltide.o $(O_DIR)subgridLookup.o
 $(O_DIR)terminate.o   :  terminate.F90 $(O_DIR)messenger.o $(O_DIR)global.o
 $(O_DIR)netcdf_error.o : netcdf_error.F90 $(O_DIR)terminate.o
 else
-$(O_DIR)nodalattr.o   :  nodalattr.F  $(O_DIR)sizes.o $(O_DIR)global.o $(O_DIR)netcdf_error.o $(O_DIR)mesh.o $(O_DIR)hashtable.o $(O_DIR)internaltide.o $(O_DIR)subgridLookup.o
+$(O_DIR)nodalattr.o   :  nodalattr.F  $(O_DIR)ramp.o $(O_DIR)sizes.o $(O_DIR)global.o $(O_DIR)netcdf_error.o $(O_DIR)mesh.o $(O_DIR)hashtable.o $(O_DIR)internaltide.o $(O_DIR)subgridLookup.o
 $(O_DIR)terminate.o   :  terminate.F90 $(O_DIR)global.o
 $(O_DIR)netcdf_error.o : netcdf_error.F90 $(O_DIR)terminate.o
 endif
 
-$(O_DIR)logging.o     :  logging.F90
+$(O_DIR)logging.o     :  logging.F90 $(O_DIR)sizes.o
 $(O_DIR)io.o          :  io.F90 $(O_DIR)logging.o $(O_DIR)terminate.o
 
-$(O_DIR)gwce.o        :  gwce.F $(O_DIR)weir_pairs.o $(O_DIR)baroclinic.o $(O_DIR)itpackv.o $(O_DIR)nodalattr.o $(O_DIR)vew1d.o $(O_DIR)sponge_layer.o $(O_DIR)subdomain.o $(O_DIR)momentum2d.o
+$(O_DIR)gwce.o        :  gwce.F $(O_DIR)ramp.o $(O_DIR)weir_pairs.o $(O_DIR)baroclinic.o $(O_DIR)itpackv.o $(O_DIR)nodalattr.o $(O_DIR)vew1d.o $(O_DIR)sponge_layer.o $(O_DIR)subdomain.o $(O_DIR)momentum2d.o
 $(O_DIR)momentum2d.o  :  momentum2d.F $(O_DIR)vew1d.o $(O_DIR)subdomain.o
 $(O_DIR)momentum3d.o  :  momentum3d.F90
 $(O_DIR)wetdry.o      :  wetdry.F90 $(O_DIR)subdomain.o
@@ -824,7 +825,7 @@ endif
 $(O_DIR)writer.o      : $(WRITER_DEP)
 $(O_DIR)globalio.o    :  globalio.F  $(ADC_MOBJ) $(O_DIR)mesh.o $(O_DIR)global_3dvs.o
 $(O_DIR)harmonic_analysis.o        :  harmonic_analysis.F90 $(O_DIR)mesh.o
-$(O_DIR)wind.o        :  wind.F  $(VORT_MOBJ) $(MESH_MOBJ) $(HASH_MOBJ) $(NA_MOBJ) $(O_DIR)owiwind.o $(O_DIR)rs2.o $(O_DIR)owi_ice.o $(O_DIR)owiwind_netcdf.o $(NWS08_MOBJ)
+$(O_DIR)wind.o        :  wind.F $(O_DIR)ramp.o $(VORT_MOBJ) $(MESH_MOBJ) $(HASH_MOBJ) $(NA_MOBJ) $(O_DIR)owiwind.o $(O_DIR)rs2.o $(O_DIR)owi_ice.o $(O_DIR)owiwind_netcdf.o $(NWS08_MOBJ)
 $(O_DIR)owiwind.o     :  owiwind.F  $(VORT_MOBJ)
 $(O_DIR)owiwind_netcdf.o : owiwind_netcdf.F
 $(O_DIR)owi_ice.o     :  owi_ice.F  $(VORT_MOBJ)
@@ -865,6 +866,7 @@ ifeq ($(XDMF),enable)
 # mesh.F and nodalattr.F import the XDMF API from mod_xdmf_api
 $(O_DIR)mesh.o        : $(O_DIR)xdmf_api.o
 $(O_DIR)nodalattr.o   : $(O_DIR)xdmf_api.o
+$(O_DIR)weir_boundary.o : $(O_DIR)ramp.o
 endif
 $(O_DIR)xdmfio.o      : xdmfio.F90 $(O_DIR)xdmf_api.o $(O_DIR)mesh.o $(O_DIR)global.o $(O_DIR)boundaries.o $(O_DIR)control.o
 $(O_DIR)hashtable.o   : hashtable.F90
@@ -880,9 +882,9 @@ $(O_DIR)couple2baroclinic3D.o : couple2baroclinic3D.F $(ADC_MOBJ) $(SPG_MOBJ)
 
 #  adcirc & $(PARALLEL_ADCIRC)
 
-$(O_DIR)read_input.o  : read_input.F $(O_DIR)weir_pairs.o $(SUBD_MOBJ) $(O_DIR)baroclinic.o
+$(O_DIR)read_input.o  : read_input.F $(O_DIR)ramp.o $(O_DIR)weir_pairs.o $(SUBD_MOBJ) $(O_DIR)baroclinic.o
 $(O_DIR)cstart.o      : cstart.F $(O_DIR)baroclinic.o $(O_DIR)flux_boundaries.o
-$(O_DIR)hstart.o      : hstart.F $(O_DIR)baroclinic.o $(O_DIR)flux_boundaries.o
+$(O_DIR)hstart.o      : hstart.F $(O_DIR)ramp.o $(O_DIR)baroclinic.o $(O_DIR)flux_boundaries.o
 $(O_DIR)transport_3d.o : transport_3d.F
 $(O_DIR)baroclinic.o  : baroclinic.F90 $(ADC_MOBJ) $(LOG_MOBJ) $(IO_MOBJ) $(TERM_MOBJ) $(MESH_MOBJ) $(BND_MOBJ) $(MSG_MOBJ) $(BC3D_MOBJ) $(O_DIR)global_3dvs.o
 $(O_DIR)flux_boundaries.o : flux_boundaries.F90 $(O_DIR)weir_pairs.o $(ADC_MOBJ) $(IO_MOBJ) $(MESH_MOBJ) $(BND_MOBJ) $(SUBD_MOBJ) $(O_DIR)weir_boundary.o

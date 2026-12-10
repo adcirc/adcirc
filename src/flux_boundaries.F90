@@ -263,9 +263,10 @@ contains
 !> @param[in] TimeH   Harmonic analysis reference time (seconds)
 !-----------------------------------------------------------------------
    subroutine applyFluxBoundaryConditions(IT, TimeLoc, TimeH)
-      use global, only: NFFR, FPER, FAMIG, FFACE, FFF, RampExtFlux, &
-                        QTIME1, FTIMINC, FluxSettlingIT, EtaDisc, Eta2, &
+      use global, only: NFFR, FPER, FAMIG, FFACE, FFF, &
+                        QTIME1, FTIMINC, EtaDisc, Eta2, &
                         NIBNODECODE
+      use mod_ramp, only: RampExtFlux, FluxSettlingIT
       use mesh, only: NP
       use boundaries, only: NBOU, NVELL, IBTYPE, NFLUXF, NFLUXIB
       use mod_subdomain, only: subdomainOn
@@ -371,8 +372,9 @@ contains
 !> @param[in] elevDiscSource Source for ElevDisc this timestep, if any
 !-----------------------------------------------------------------------
    subroutine specifiedNormalFlowSegment(I0, N, ARGJ, RFF, QTRATIO, elevDiscSource)
-      use global, only: NFFR, RampExtFlux, QNAM, QNPH, ENAM, ENPH, QN2, EN2, &
+      use global, only: NFFR, QNAM, QNPH, ENAM, ENPH, QN2, EN2, &
                         QNIN1, QNIN2, ENIN1, ENIN2, EtaDisc, ElevDisc, Eta2
+      use mod_ramp, only: RampExtFlux
       use mesh, only: ICS
       use boundaries, only: LBCODEI, NBV
       implicit none

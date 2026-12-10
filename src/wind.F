@@ -861,8 +861,9 @@ C----------------------------------------------------------------------
       subroutine getMeteorologicalForcing(nws, timeloc, wsx2, wsy2, pr2,
      &   wvnxout, wvnyout)
       use owiwind,only : nws12get, findStormCenter    ! sb added 09/xx/2006     
-      use global, only : ciceout, h0, eta2, ncice, rampmete,
+      use global, only : ciceout, h0, eta2, ncice,
      &   sponge, res_bc_flag, IDEN, SigTS, cice1, cice2, IFSPROTS
+      use mod_ramp, only : RampMete
       USE ADC_CONSTANTS, only: g
       use nodalAttributes, only : applyDirectionalWindReduction,
      &   loadCanopyCoef, loadDirEffRLen, applyCanopyCoefficient
@@ -1768,9 +1769,10 @@ C----------------------------------------------------------------------
       subroutine coldstartMeteorologicalForcing(nws)
       use mod_sizes, only : gblinputdir, inputdir
       USE ADC_CONSTANTS, only: g, mb2pa
-      use global, only : ciceout, h0, eta2, ncice, rampmete,
+      use global, only : ciceout, h0, eta2, ncice,
      &   sponge, res_bc_flag, statim, wsx1, wsy1, wsx2, wsy2, pr2, pr1,
-     &   cice1, cice2
+     &   cice1, cice2, dtdp
+      use mod_ramp, only : RampMete, FluxSettlingIT, t_ramps, rampsAt
       use owiwind,only : nws12init, nws12get, findStormCenter    ! sb added 09/xx/2006
       use nodalAttributes, only : applyDirectionalWindReduction,
      &   loadCanopyCoef, loadDirEffRLen, applyCanopyCoefficient
@@ -1792,7 +1794,7 @@ Casey 180318: Added for NWS=13
       integer :: nhg ! node number temp
       real(8) :: bf ! blend factor for multiple sets of wind data
       integer :: i ! node loop counter
-      real(8) :: rampMete0 ! met ramp at the start time
+      type(t_ramps) :: ramps0 ! the ramps at the start time
 
       LOG_SCOPE_TRACED("coldStartMeteorologicalForcing", WIND_TRACING)
 
@@ -2087,55 +2089,26 @@ C....tcm v51.06.02: Added NWS=16,-16 for reading ASCII GFDL Met data
       ! for the parametric vortex models. NWS = 1 has no record at the
       ! start time; NWS = 10 and 11 begin the first wind interval at the
       ! background (PRN1); NWS = 15, 16, 29 and 30 keep the background.
-      ! With a met ramp that is 0 at the start, PR2 is unchanged.
-      rampMete0 = coldstartRampMete()
+      ! With a met ramp that is 0 at the start, PR2 is unchanged. The
+      ! ramp is the time stepping's at IT = 0, TimeLoc = STATIM*86400.
+      ramps0 = rampsAt(0, statim*86400.d0,
+     &   dble(-FluxSettlingIT - 10)*dtdp + statim*86400.d0)
       select case (abs(nws))
       case (2, 4, 5, 6, 7, 12, 13, 14)
          do i = 1, np
             PR2(i) = PRBCKGRND_MH2O
-     &             + rampMete0*(PRN1(i) - PRBCKGRND_MH2O)
+     &             + ramps0%mete*(PRN1(i) - PRBCKGRND_MH2O)
          end do
       case (8, 19, 20)
          do i = 1, np
             PR2(i) = PRBCKGRND_MH2O
-     &             + rampMete0*(PRN2(i) - PRBCKGRND_MH2O)
+     &             + ramps0%mete*(PRN2(i) - PRBCKGRND_MH2O)
          end do
       end select
 
 C----------------------------------------------------------------------
       end subroutine coldstartMeteorologicalForcing
 C----------------------------------------------------------------------
-
-C----------------------------------------------------------------------
-C     F U N C T I O N   C O L D S T A R T   R A M P   M E T E
-C----------------------------------------------------------------------
-C     The met ramp at the start time of a cold start (time step 0). It
-C     mirrors RampMete in computeRampFunctions (src/timestep.F90) at
-C     IT = 0, TimeLoc = STATIM*86400: 1 for a zero ramp length or
-C     NRAMP = 0, 0 while the flux settling period holds the forcings off
-C     (NRAMP > 1), else the hyperbolic tangent ramp. Keep the two in
-C     step.
-C----------------------------------------------------------------------
-      real(8) function coldstartRampMete()
-      use global, only : nramp, drampmete, dunrampmete,
-     &   fluxsettlingtime, dtdp, statim
-      implicit none
-
-      if ((nramp.eq.0).or.(drampmete.lt.1.0d-6)) then
-         coldstartRampMete = 1.d0
-      elseif ((nramp.gt.1).and.
-     &        (int(fluxsettlingtime*86400.d0/dtdp).gt.0)) then
-         coldstartRampMete = 0.d0
-      else
-         coldstartRampMete =
-     &      tanh((2.d0*(statim - dunrampmete))/drampmete)
-      endif
-
-C----------------------------------------------------------------------
-      end function coldstartRampMete
-C----------------------------------------------------------------------
-
-
 
 C----------------------------------------------------------------------
 C                   S U B R O U T I N E
@@ -2147,9 +2120,10 @@ C----------------------------------------------------------------------
      &   wvnxout, wvnyout, timeloc, rampmete2)
       use mod_sizes, only : gblinputdir, inputdir
       USE ADC_CONSTANTS, only: g
-      use global, only : ciceout, h0, eta2, ncice, rampmete,
+      use global, only : ciceout, h0, eta2, ncice,
      &   sponge, res_bc_flag, statim, dtdp, dtdphs, iths,
      &   IDEN, SigTS, cice1, cice2, IFSPROTS
+      use mod_ramp, only : RampMete
       use owiwind,only : nws12init, nws12get, findStormCenter    ! sb added 09/xx/2006
       use nodalAttributes, only : applyDirectionalWindReduction,
      &   loadCanopyCoef, loadDirEffRLen, applyCanopyCoefficient
