@@ -147,6 +147,9 @@ contains
       use mod_logging, only: allMessage, screenMessage, &
                              openLogFile, screenUnit, &
                              nabout, nscreen, ECHO, t_log_level, t_log_scope, init_log_scope
+#ifdef EBUG
+      use mod_logging, only: DEBUG
+#endif
       use NodalAttributes, only: activateVEW1DChannelWetPerimeter, &
                                  initVEW1DChannelWetPerimeter
       use mod_terminate, only: terminate, ADCIRC_EXIT_SUCCESS
