@@ -74,22 +74,23 @@ class AdcircVersion:
         """
         import os
 
-        file_name = os.path.join(directory, "version.F")
+        file_name = os.path.join(directory, "version.F90")
         with open(file_name, "w") as f:
             f.write("      module version\n")
             f.write(
-                '      character(80), parameter:: ADC_VERSION = "{:s}"\n'.format(
+                '        character(80), parameter:: ADC_VERSION = "{:s}"\n'.format(
                     self.__tag
                 )
             )
             f.write(
-                '      character(80), parameter:: ADC_HASH = "{:s}"\n'.format(
+                '        character(80), parameter:: ADC_HASH = "{:s}"\n'.format(
                     self.__hash
                 )
             )
-            f.write("      integer, save:: FileFmtMajor = 1\n")
-            f.write("      integer, save:: FileFmtMinor = 2\n")
-            f.write("      integer, save:: FileFmtRev = 0\n")
+            f.write("        integer, parameter :: FileFmtMajor = 1\n")
+            f.write("        integer, parameter :: FileFmtMinor = 2\n")
+            f.write("        integer, parameter :: FileFmtRev = 0\n")
+            f.write("        public\n")
             f.write("      end module\n")
 
     @staticmethod
