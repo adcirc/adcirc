@@ -1011,8 +1011,9 @@ C-----------------------------------------------------------------------
 C-----------------------------------------------------------------------
       SUBROUTINE FBPG_Disp_from_BC3D
 
-      USE GLOBAL, ONLY: IFNLFA, IFNLCT, RAMP, NODECODE, NOFF, 
+      USE GLOBAL, ONLY: IFNLFA, IFNLCT, NODECODE, NOFF, 
      &                  ETA2, IFSFM 
+      USE mod_ramp, ONLY : Ramp
       USE ADC_CONSTANTS, ONLY: G, RhoWat0
       USE SPONGELAYER, ONLY: NO_BPG_IN_SPONGE 
       USE NodalAttributes, ONLY: absorblayer_sigma_mnx, 

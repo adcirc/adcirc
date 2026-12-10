@@ -108,6 +108,7 @@ set(PADCSWAN1_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/logging.F90
     ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/KDTREE2/kdtree2.F
     ${CMAKE_CURRENT_SOURCE_DIR}/src/global.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ramp.F90
     ${CMAKE_CURRENT_SOURCE_DIR}/src/boundaries.F
     ${CMAKE_CURRENT_SOURCE_DIR}/src/global_3dvs.F
     ${CMAKE_CURRENT_SOURCE_DIR}/src/messenger.F90

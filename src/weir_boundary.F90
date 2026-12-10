@@ -1705,7 +1705,8 @@ end module TIME_VARYING_WEIR_BOUNDARY
 !-----------------------------------------------------------------------
 module WEIR_FLUX
    use ADC_CONSTANTS, only: G
-   use GLOBAL, only: ETA2, RAMPINTFLUX
+   use GLOBAL, only: ETA2
+   use mod_ramp, only: RampIntFlux
    use mod_logging, only: t_log_scope, init_log_scope, DEBUG, allMessage
    use BOUNDARIES, only: LBCODEI, NBV
    use TIME_VARYING_WEIR_BOUNDARY, only: COMPUTE_BARRIER_HEIGHT, &
@@ -2234,7 +2235,7 @@ contains
    !     WHEN A WEIR IS SUBMERGED ON BOTH SIDES. SB
    !-----------------------------------------------------------------------
    subroutine COMPUTE_INTERNAL_BOUNDARY64_FLUX( &
-      BARRIER_INDEX, BOUNDARYNODE, BOUNDARY, TIMELOC, FLUX)
+      BARRIER_INDEX, BOUNDARYNODE, BOUNDARY, TIMELOC, FLUX, RAMP_INTFLUX)
 
       use BOUNDARIES, only: BARINCFSB, BARINCFSP, &
                             NVELL, NBV, IBCONN, BARINHT, ISSUBMERGED64, BNDEDGE3RD
@@ -2246,6 +2247,7 @@ contains
       integer, intent(IN), target :: BOUNDARYNODE
       real(8), intent(IN) :: TIMELOC
       real(8), intent(OUT) :: FLUX
+      real(8), intent(IN), optional :: RAMP_INTFLUX !< internal flux ramp; RampIntFlux if absent
 
       integer :: NNBB1, NNBB2
       integer :: NNBB1WN, NNBB2WN
@@ -2257,8 +2259,12 @@ contains
       real(8) :: RBARWL1, RBARWL2, RBARWLL
       real(8) :: RBARWL1F, RBARWL2F
       logical :: CHECK
+      real(8) :: RAMPIF
 
       LOG_SCOPE_TRACED("COMPUTE_INTERNAL_BOUNDARY64_FLUX", WEIR_BOUNDARY_TRACING)
+
+      RAMPIF = RampIntFlux
+      if (present(RAMP_INTFLUX)) RAMPIF = RAMP_INTFLUX
 
       !...............SIMPLIFY VARIABLES
       I => BARRIER_INDEX
@@ -2456,7 +2462,7 @@ contains
                 FORCEDWET == 1) then
                FLUX = 0.0d0
             else
-               FLUX = -RampIntFlux*RBARWL2*BARINCFSB(I)* &
+               FLUX = -RAMPIF*RBARWL2*BARINCFSB(I)* &
                       (2.d0*G*(RBARWL1 - RBARWL2))**0.5d0
             end if
          else
@@ -2465,7 +2471,7 @@ contains
                 FORCEDWET == 1) then
                FLUX = 0.0d0
             else
-               FLUX = -RampIntFlux*BARINCFSP(I)*RBARWL1F* &
+               FLUX = -RAMPIF*BARINCFSP(I)*RBARWL1F* &
                       (RBARWL1F*G)**0.5d0
             end if
          end if
@@ -2487,7 +2493,7 @@ contains
                 FORCEDWET == 1) then
                FLUX = 0.0d0
             else
-               FLUX = RampIntFlux*RBARWL1*BARINCFSB(I)* &
+               FLUX = RAMPIF*RBARWL1*BARINCFSB(I)* &
                       (2.0d0*G*(RBARWL2 - RBARWL1))**0.5d0
                ! WRITE(*,*) "Receiving flux, subcritical"
                ! NIBNODECODE(NNBB1)=1
@@ -2498,7 +2504,7 @@ contains
                 FORCEDWET == 1) then
                FLUX = 0.0d0
             else
-               FLUX = RampIntFlux*BARINCFSP(I)*RBARWL2F* &
+               FLUX = RAMPIF*BARINCFSP(I)*RBARWL2F* &
                       (RBARWL2F*G)**0.5d0
                ! WRITE(*,*) "Receiving flux, supercritical"
                ! NIBNODECODE(NNBB1)=1
@@ -2523,8 +2529,8 @@ contains
    subroutine COMPUTE_CROSS_BARRIER_PIPE_FLUX(IDX, FLUX)
       use BOUNDARIES, only: NBV, IBCONN, PIPEHT, PIPEDIAM, PIPECOEF
       use ADC_CONSTANTS, only: G, PI
-      use GLOBAL, only: NODECODE, NIBNODECODE, ETA2, &
-                        RampIntFlux
+      use GLOBAL, only: NODECODE, NIBNODECODE, ETA2
+      use mod_ramp, only: RampIntFlux
 
       implicit none
       integer, intent(IN) :: IDX
@@ -2801,7 +2807,7 @@ contains
       real(8), intent(IN) :: RAMP_CURR !...internal flux ramp at level n
       real(8), allocatable :: G1(:), G2(:), ETA2SAVE(:)
       integer, allocatable :: NODECODESAVE(:)
-      real(8) :: RAMPSAVE, GX
+      real(8) :: GX
       logical :: TVWSAVE
       integer :: I
 
@@ -2812,8 +2818,6 @@ contains
       G2 = 0d0
 
       !...Unramped fluxes; no time-varying weir updates while rebuilding
-      RAMPSAVE = RAMPINTFLUX
-      RAMPINTFLUX = 1d0
       TVWSAVE = INT_TVW
       INT_TVW = .false.
 
@@ -2833,7 +2837,6 @@ contains
       ETA2 = ETA2SAVE
       call FLUXES64(G2)
 
-      RAMPINTFLUX = RAMPSAVE
       INT_TVW = TVWSAVE
       NODECODE = NODECODESAVE
 
@@ -2875,7 +2878,8 @@ contains
             case (64)
                do J = 1, NVELL(K)*2
                   II = II + 1
-                  call COMPUTE_INTERNAL_BOUNDARY64_FLUX(II, J, K, TIMELOC, G(II))
+                  call COMPUTE_INTERNAL_BOUNDARY64_FLUX(II, J, K, TIMELOC, G(II), &
+                                                        RAMP_INTFLUX=1d0)
                end do
             case (4, 24, 5, 25)
                II = II + NVELL(K)*2

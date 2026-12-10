@@ -890,16 +890,21 @@ contains
    !> boundary values for the current time. Does nothing unless the
    !> absorbing layer nodal attribute is loaded.
    !>
+   !> @param[in] IT      Current timestep number
    !> @param[in] TimeLoc Current simulation time (seconds)
    !> @param[in] TimeH   Harmonic analysis reference time (seconds)
    !-----------------------------------------------------------------------
-   subroutine updateAbsorbingLayerBoundary(TimeLoc, TimeH)
-      use global, only: NRamp, RampElev, DRampElev, DTDP
+   subroutine updateAbsorbingLayerBoundary(IT, TimeLoc, TimeH)
+      use global, only: DTDP
+      use mod_ramp, only: RampElev, FluxSettlingIT, t_ramps, rampsAt
       use NodalAttributes, only: GeoidOffset
       implicit none
 
+      integer, intent(in) :: IT
       real(8), intent(in) :: TimeLoc, TimeH
       real(8) :: RampTMP
+      real(8) :: TimeBack
+      type(t_ramps) :: ramps
       integer :: istep
 
       if (.not. LoadAbsLayerSigma) return
@@ -913,18 +918,18 @@ contains
          ! Normal timestep: get external boundary values
          call GETABSLAYEREXT(TimeLoc, TimeH, RampElev, GeoidOffset)
       else
-         ! First entry: step back in time to initialize previous states
-         RampTMP = RampElev
+         ! First entry: step back in time to initialize previous states,
+         ! with the elevation ramp the time stepping forms at those steps
+         ! (kept from going negative before the run starts)
          do istep = 2, 1, -1
-            if (NRamp > 0) then
-               RampTMP = tanh((2.d0*(TimeLoc - dble(istep)*DTDP)/86400.d0) &
-                              /DRampElev)
-            end if
-            RampTMP = max(0.d0, RampTMP)
+            TimeBack = TimeLoc - dble(istep)*DTDP
+            ramps = rampsAt(IT - istep, TimeBack, &
+                            TimeBack - dble(FluxSettlingIT + 10)*DTDP)
+            RampTMP = max(0.d0, ramps%elev)
 
             ! Get external values at previous time
-            call GETABSLAYEREXT(TimeLoc - dble(istep)*DTDP, &
-                                TimeH - dble(istep)*DTDP, RampTMP, GeoidOffset)
+            call GETABSLAYEREXT(TimeBack, TimeH - dble(istep)*DTDP, &
+                                RampTMP, GeoidOffset)
             call SPONGE_SHIFT_SOLN()
          end do
          ! Get current external values

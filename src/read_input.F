@@ -48,10 +48,9 @@ C-----------------------------------------------------------------------
      &   cgwce_ls_2partsv, cgwce_ls_2partsq, cgwce_advec_c1, ctip, ntip,
      &   cgwce_advec_c2, cme_ls_2partv, cme_ls_2partq, cme_new_c1, ncor,
      &   cme_areaint_orig, c2d_btrans, cme_ls_ibpsq, nws, ncice, nolica,
-     &   nolifa, nolicat, dtdp, nramp, nrs, cprecor, dtdphs, statim, nt,
-     &   cice_timinc, reftim, refsec, rstiminc, rnday, dramp, drampelev,
-     &   fluxsettlingtime, drampextflux, drampintflux, dunrampmete, day,
-     &   dramptip, drampmete, drampwrad, nddt, nodedrymin, tree,
+     &   nolifa, nolicat, dtdp, nrs, cprecor, dtdphs, statim, nt,
+     &   cice_timinc, reftim, refsec, rstiminc, rnday, nddt,
+     &   nodedrymin, tree,
      &   nodewetmin, srchdp, kdresults, vidbcpdxoh, vidbcpdyoh, tpk,
      &   dasigt, dasalt, datemp, daconc, corif, ntif, amigt, vidispdxoh,
      &   tipotag, cori, etrf, fft, facet, pert, saltamp, nbfr, 
@@ -99,6 +98,7 @@ Casey 251212: Adding time control.
      &   ,basedatetime
 #endif
      &   ,NUOPC4WAV, NUOPC4MET
+      USE mod_ramp, ONLY : NRamp, readRampOption, readRampLengths
       USE ADC_CONSTANTS, ONLY: G, Ad, Bd, Cs, Cs2,
      &                     waveWindMultiplier,deg2rad,rhoAir,
      &                     rad2deg,omega,WaveStressGrad_Cap, pi
@@ -206,7 +206,6 @@ Casey 180318: Added NWS=13
       INTEGER NTimeVaryingWeir
       INTEGER IDUM80
       INTEGER IMDig1,IMDig2,IMDig3,IMDig4,IMDig5,IMDig6
-      REAL(8) RampVal
       REAL(8) :: WindRefTime, BLAdj
       INTEGER :: StormNumber
       CHARACTER(len=80) :: CDUM80
@@ -2472,22 +2471,7 @@ C
 C...
 C...  READ AND PROCESS NRAMP - WHETHER A RAMP FUNCTION WILL BE USED
 C...
-C     jgf46.08 Change to the number of ramp functions that will be used.
-      READ(15,*) NRAMP
-      IF((NRAMP.NE.0).AND.(NRAMP.gt.8)) THEN
-         call terminate(exit_code=ADCIRC_EXIT_FAILURE,
-     &                  message="Your selection of NRAMP (a UNIT 15 input parameter) is not an allowable value.")
-      ENDIF
-      IF(NRAMP.EQ.0) THEN
-         WRITE(16,240) NRAMP
- 240     FORMAT(/,5X,'NRAMP = ',I2,
-     &        /,9X,'NO RAMP FUNCTION IS USED IN THE COMPUTATION')
-      ELSE
-         WRITE(16,241) NRAMP
- 241     FORMAT(/,5X,'NRAMP = ',I2,
-     &    /,9X,'HYPERBOLIC TANGENT RAMP(S) WILL BE APPLIED TO THE ',
-     &    'FORCING FUNCTIONS')
-      ENDIF
+      call readRampOption(15, 16)
       !
       ! @jasonfleming: If there is at least one radiation/flux boundary
       ! (ibtype=52) in the mesh, then the FluxSettlingTime must
@@ -2938,115 +2922,7 @@ C...
 C...  READ AND PROCESS EFFECTIVE LENGTH OF THE HYPERBOLIC TANGENT RAMP(S)
 C...  IN DAYS
 C...
-C     jgf46.08 Add fine-grained ramp functions.
-C     jgf46.21 Add FluxSettlingTime for IBTYPE=52 to accomodate
-C     MS river during Katrina, split ramps for flux b.c.s into internal
-C     and external.
-      FluxSettlingTime = 0.0d0
-      DRamp = 1.0d0
-Corbitt 1203022: Added Zach''s Fix for Assigning a Start Time to Mete Ramping
-      DUnRampMete=0.D0
-      SELECT CASE(NRamp)
-C     ---------
-      CASE(0,1)! Either no ramp, or same ramp for all forcings
-C     ---------
-         READ(15,*) DRamp
-         DRampIntFlux=DRamp
-         DRampExtFlux=DRamp
-         DRampElev=DRamp
-         DRampTip=DRamp
-         DRampMete=DRamp
-         DRampWRad=DRamp
-C     -------
-      CASE(2) ! Ramp for external flux boundary conditions.
-C     -------
-         READ(15,*) DRamp,DRampExtFlux,FluxSettlingTime
-         DRampIntFlux=DRamp
-         DRampElev=DRamp
-         DRampTip=DRamp
-         DRampMete=DRamp
-         DRampWRad=DRamp
-C     -------
-      CASE(3) ! Ramp for internal flux boundary conditions.
-C     -------
-         READ(15,*) DRamp,DRampExtFlux,FluxSettlingTime,DRampIntFlux
-         DRampElev=DRamp
-         DRampTip=DRamp
-         DRampMete=DRamp
-         DRampWRad=DRamp
-C     -------
-      CASE(4) ! Ramp for surface elevation specified boundary conditions.
-C     -------
-         READ(15,*) DRamp,DRampExtFlux,FluxSettlingTime,DRampIntFlux,
-     &        DRampElev
-         DRampTip=DRamp
-         DRampMete=DRamp
-         DRampWRad=DRamp
-C     -------
-      CASE(5) ! Ramp for tidal potential
-C     -------
-         READ(15,*) DRamp,DRampExtFlux,FluxSettlingTime,DRampIntFlux,
-     &        DRampElev,DRampTip
-         DRampMete=DRamp
-         DRampWRad=DRamp
-C     -------
-      CASE(6) ! Ramp for wind and atmospheric pressure
-C     -------
-         READ(15,*) DRamp,DRampExtFlux,FluxSettlingTime,DRampIntFlux,
-     &        DRampElev,DRampTip,DRampMete
-         DRampWRad=DRamp
-C     -------
-      CASE(7) ! Ramp for wave radiation stress
-C     -------
-         READ(15,*) DRamp,DRampExtFlux,FluxSettlingTime,DRampIntFlux,
-     &        DRampElev,DRampTip,DRampMete,DRampWRad
-C     -------
-      CASE(8) ! Start Time for Mete Ramping
-C     -------
-         READ(15,*) DRamp,DRampExtFlux,FluxSettlingTime,DRampIntFlux,
-     &        DRampElev,DRampTip,DRampMete,DRampWRad,DUnRampMete
-C     ------------
-      CASE DEFAULT ! fall-through
-C     ------------
-         call terminate(exit_code=ADCIRC_EXIT_FAILURE,
-     &                  message="Your selection of NRAMP (a UNIT 15 input parameter) is not a valid value.")
-
-      END SELECT
-C
-      IF(NRAMP.NE.0) THEN
-         WRITE(16,8763) DRAMP
- 8763    FORMAT(/,5X,'VALUE FOR DRAMP USED IN RAMP EVALUATION =',F12.4,
-     &        5X,'DAYS',/)
-         IF (DRAMP.lt.1.0d-6) THEN !jgf49.44: cover the case where DRAMP is zero
-            WRITE(16,*)
-     &         "WARNING: DRAMP=",DRAMP,". It will be rounded to zero."
-            WRITE(16,*)
-     &         "All forcing and boundary conditions will be at full"
-            WRITE(16,*) "strength from the start of the simulation."
-         ELSE
-            WRITE(16,5841)
- 5841       FORMAT(11X,' DAYS OF SIMULATION',2X,' TIME  ',6X,
-     &         '  RAMP VALUE',/)
-            Day=0.0d0
-            DO WHILE(.TRUE.)
- 999           RampVal=TANH(Day*2.d0/DRAMP)
-               WRITE(16,5845) Day,Day+StaTim,RampVal
- 5845          FORMAT(15X,F8.2,6X,F8.2,2X,F15.7)
-               DAY=DAY+0.5d0
-               IF(Day.GE.DRAMP*1.25) EXIT
-            ENDDO
-         ENDIF
-      ENDIF
-      WRITE(16,8764) DRampExtFlux,FluxSettlingTime,DRampIntFlux,
-     &        DRampElev,DRampTip,DRampMete,DRampWRad,DUnRampMete
-8764  FORMAT(9X,'DRAMPExtFlux = ',F12.4,
-     &     /,9X,'FluxSettlingTime = ',F12.4,
-     &     /,9X,'DRampIntFLux = ',F12.4,
-     &     /,9X,'DRampElev = ',F12.4,
-     &     /,9X,'DRampTip = ',F12.4,
-     &     /,9X,'DRampMete = ',F12.4,
-     &     /,9X,'DRampWRad = ',F12.4,
-     &     /,9X,'DUnRampMete = ',F12.4,/)
+      call readRampLengths(15, 16, DTDP, STATIM)
 C...
 C...  READ GWCE TIME WEIGHTING FACTORS
 C...

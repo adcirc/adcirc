@@ -10088,10 +10088,11 @@ contains
                         history, references, comments, host, &
                         convention, contact, dtdp, ihot, &
                         nolifa, nolica, nolicat, &
-                        ncor, ntip, nws, nramp, statim, &
-                        reftim, rnday, dramp, h0, &
+                        ncor, ntip, nws, statim, &
+                        reftim, rnday, h0, &
                         cori, ntif, nbfr, C3D, inunThresh, &
                         inundationOutput, runid
+      use mod_ramp, only: NRamp, DRamp
       use GLOBAL_3DVS, only: iden, islip, kp, z0s, z0b, theta1, theta2, &
                              ievc, evmin, evcon, alp1, alp2, alp3, igc, nlsd, nvsd, nltd, &
                              nvtd, alp4
@@ -10330,7 +10331,8 @@ contains
 !     in the specified file.
 !-----------------------------------------------------------------------
    subroutine updateMetaData(ncid, myFile)
-      use GLOBAL, only: ihot, nramp, rnday, dramp, h0, rundes, runid
+      use GLOBAL, only: ihot, rnday, h0, rundes, runid
+      use mod_ramp, only: NRamp, DRamp
       use NodalAttributes, only: tau0, cf, eslm
       use GWCE, only: a00, b00, c00
       implicit none
@@ -10404,11 +10406,14 @@ contains
 !-----------------------------------------------------------------------
    subroutine ReadMetaData(ncid, myFile)
 !-----------------------------------------------------------------------
-      use GLOBAL, only: ihot, nramp, rnday, dramp, h0, np_g, ne_g, rundes, runid
+      use GLOBAL, only: ihot, rnday, h0, np_g, ne_g, rundes, runid
+      use mod_ramp, only: setRampSettings
       use NodalAttributes, only: tau0, cf, eslm
       use GWCE, only: a00, b00, c00
       implicit none
       integer :: NCID, dimid_node, dimid_nele
+      integer :: nrampFile
+      real(8) :: drampFile
       type(fileData), intent(INOUT) :: myFile
 
       LOG_SCOPE_TRACED("readMetaData", NETCDFIO_TRACING)
@@ -10416,10 +10421,10 @@ contains
       call CHECK_ERR(nf90_get_att(NCID, NF90_GLOBAL, 'rundes', rundes))
       call CHECK_ERR(nf90_get_att(NCID, NF90_GLOBAL, 'runid', runid))
       call CHECK_ERR(nf90_get_att(NCID, NF90_GLOBAL, 'ihot', ihot))
-      call CHECK_ERR(nf90_get_att(NCID, NF90_GLOBAL, 'nramp', nramp))
+      call CHECK_ERR(nf90_get_att(NCID, NF90_GLOBAL, 'nramp', nrampFile))
       call CHECK_ERR(nf90_get_att(NCID, NF90_GLOBAL, 'tau0', tau0))
       call CHECK_ERR(nf90_get_att(NCID, NF90_GLOBAL, 'rnday', rnday))
-      call CHECK_ERR(nf90_get_att(NCID, NF90_GLOBAL, 'dramp', dramp))
+      call CHECK_ERR(nf90_get_att(NCID, NF90_GLOBAL, 'dramp', drampFile))
       call CHECK_ERR(nf90_get_att(NCID, NF90_GLOBAL, 'a00', a00))
       call CHECK_ERR(nf90_get_att(NCID, NF90_GLOBAL, 'b00', b00))
       call CHECK_ERR(nf90_get_att(NCID, NF90_GLOBAL, 'c00', c00))
@@ -10431,6 +10436,7 @@ contains
       call CHECK_ERR(nf90_inquire_dimension(ncid, dimid_node, len=NP_G))
       call CHECK_ERR(nf90_inquire_dimension(ncid, dimid_nele, len=NE_G))
       call CHECK_ERR(nf90_close(NCID))
+      call setRampSettings(nrampFile, drampFile)
 !-----------------------------------------------------------------------
    end subroutine ReadMetaData
 !-----------------------------------------------------------------------
@@ -10509,9 +10515,10 @@ contains
                         nscouc, nscoum, nscouge, nscougv, nscougc, nscougw, &
                         RUNDES, title, institution, source, history, &
                         references, comments, host, convention, contact, dtdp, ihot, &
-                        nolifa, nolica, nolicat, ncor, ntip, nws, nramp, statim, &
-                        reftim, rnday, dramp, h0, cori, ntif, nbfr, &
+                        nolifa, nolica, nolicat, ncor, ntip, nws, statim, &
+                        reftim, rnday, h0, cori, ntif, nbfr, &
                         C3D, runid
+      use mod_ramp, only: setRampSettings
       use GLOBAL_3DVS, only: &
          nfen, iden, islip, kp, z0s, z0b, theta1, theta2, &
          ievc, evmin, evcon, alp1, alp2, alp3, igc, nlsd, nvsd, nltd, &
@@ -10688,11 +10695,10 @@ contains
       ncor = ncor_p
       ntip = ntip_p
       nws = nws_p
-      nramp = nramp_p
+      call setRampSettings(nramp_p, dramp_p)
       statim = statim_p
       reftim = reftim_p
       rnday = rnday_p
-      dramp = dramp_p
       a00 = a00_p
       b00 = b00_p
       c00 = c00_p

@@ -51,8 +51,6 @@ C
       SAVE
 C     jgf46.21 Added support for IBTYPE=52.
       REAL(8),ALLOCATABLE, TARGET ::   ElevDisc(:)
-      REAL(8) FluxSettlingTime
-      INTEGER  FluxSettlingIT
 C... v49.48 tcm -- added for coupling with STWAVE (NRS=4)
       REAL(8)  :: STARTWAVE   ! Start of Wave Service
       REAL(8)  :: ENDWAVE     ! End of Wave Service
@@ -71,16 +69,7 @@ C           on wave stress gradients
       LOGICAL   ::  Limit_WaveStressGrad = .FALSE. ! set in fort.15 file 
       
 
-C      real(8) rampriver,drampriver,rampriver1,rampriver2
-C     jgf46.08 Fine grained ramp functions (jgf46.21 split flux b.c.s)
-      REAL(8) RampExtFlux,DRampExtFlux ! Ramp for external flux b.c.s
-      REAL(8) RampIntFlux,DRampIntFlux ! Ramp for internal flux b.c.s
-      REAL(8) RampElev,DRampElev    ! Ramp for elevation boundary conditions.
-      REAL(8) RampTip,DRampTip      ! Ramp for tidal potential
-      REAL(8) RampMete,DRampMete    ! Ramp for wind and atmospheric pressure
-      REAL(8) RampWRad,DRampWRad    ! Ramp for wave radiation stress
-Corbitt 1203022: Added Zachs Fix for Assigning a Start Time to Mete Ramping
-      REAL(8) DUnRampMete           ! Time to not have ramped Mete
+C     The ramp settings and functions are in mod_ramp (src/ramp.F90)
 C
 C     jgf46.10 user-controlled warning, dump and error levels on elevations
       REAL(8) WarnElev       ! elevation at which a warning is issued
@@ -532,7 +521,7 @@ C     size has changed after a hotstart.
       INTEGER  NFFR
       INTEGER  NFOVER,NOLICAT,NOUTC
       INTEGER  NOUTE,NSPOOLE,NOUTV,NSPOOLV
-      INTEGER  NRAMP,NRS,NSTAE,NSTAV,NT,NTCYFE
+      INTEGER  NRS,NSTAE,NSTAV,NT,NTCYFE
       INTEGER  NTCYFV,NTCYSE,NTCYSV,NTIF,NTIP,NTRSPE,NTRSPV
       INTEGER  NTCYS_TVW,NTCYF_TVW
       INTEGER  NWS
@@ -599,11 +588,10 @@ C     kmd48.33bc - added variables for 3D boundary conditions
       REAL(8) BCRivRATIO, RIVBCSTATIM
       REAL(8) BEDSTR
       REAL(8) COND
-      REAL(8) RAMP, RBARWL
+      REAL(8) RBARWL
       REAL(8) RBARWL1,RBARWL1F, RBARWL2, RBARWL2F
       REAL(8) TIMEIT, TOUTFC
       REAL(8) CORI
-      REAL(8) DAY,DRAMP
       REAL(8) H0
       REAL(8) RNDAY
       REAL(8)  RNP_GLOBAL

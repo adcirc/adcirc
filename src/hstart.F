@@ -78,6 +78,8 @@ C
      &                 NHAGE, NHAGV, NHASE, NHASV, readBinaryHAHotstart,
      &                 checkHAHotstart
       USE MOD_WETDRY, ONLY : initializeWettingAndDrying
+      USE mod_ramp, ONLY : t_ramps, rampsAt, setFluxSettlingSteps,
+     &   FluxSettlingIT
       USE WIND, ONLY : hotstartMeteorologicalForcing, rsget
       USE OWI_ICE, ONLY : NCICE1_INIT, NCICE1_GET  !tcm v49.64.01
       USE mod_flux_boundaries, ONLY : hotstartNormalFlowBoundary
@@ -141,6 +143,9 @@ C     jgf46.08 Fine grained ramp functions
       REAL(8) RampTip2    ! Ramp for tidal potential @ITHS
       real(8) rampMete2   ! Ramp for wind and atmospheric pressure @ITHS     
       REAL(8) RampWRad2   ! Ramp for wave radiation stress @ITHS
+      type(t_ramps) :: ramps1 ! ramps @ITHS-1
+      type(t_ramps) :: ramps2 ! ramps @ITHS
+      real(8) :: TimeLocHS    ! time of the ramps (seconds)
 C     jgf46.14 Check for file existence before attempting to open.
       LOGICAL fileFound    ! .True. if the the file exists
       INTEGER ErrorIO      ! zero if file opened successfully
@@ -791,33 +796,25 @@ C           times for output if time step size has changed
 !Kendra: Changed these to DTDPHS because if timestep is changed then
 !       the value of DTDP will not match with the ITHS.
 !
-      IF (NRamp.eq.0) THEN
-         RampExtFlux1=1.0d0
-         RampExtFlux2=1.0d0
-         RampIntFlux1=1.0d0
-         RampIntFlux2=1.0d0
-         RampTip2=1.0d0
-         RampMete2=1.0d0
-         RampWRad2=1.0d0
-      ELSE
-         RampExtFlux1=TANH((2.D0*(ITHS-1)*DTDPHS/86400.D0)/DRampExtFlux)
-         RampExtFlux2=TANH((2.D0*(ITHS)*DTDPHS/86400.D0)/DRampExtFlux)
-         RampIntFlux1=TANH((2.D0*(ITHS-1)*DTDPHS/86400.D0)/DRampIntFlux)
-         RampIntFlux2=TANH((2.D0*(ITHS)*DTDPHS/86400.D0)/DRampIntFlux)
-         RampTip2=TANH((2.D0*(ITHS)*DTDPHS/86400.D0)/DRampTip)
-Corbitt 1203022: Added Zach''s Fix for Assigning a Start Time to Mete Ramping
-         RampMete2=TANH((2.D0*((ITHS)*DTDPHS/86400.D0-DUnRampMete))/DRampMete)
-         RampWRad2=TANH((2.D0*(ITHS)*DTDPHS/86400.D0)/DRampWRad)
-         write(16,*) 'Initial RampMete2 is =',RampMete2
-      ENDIF
-      FluxSettlingIT=INT(FluxSettlingTime*86400.d0/DTDPHS)
-      IF(ITHS.LT.(FluxSettlingIT+10)) THEN
-         RampIntFlux1=0.0d0
-         RampIntFlux2=0.0d0
-         RampTip2=0.0d0
-         RampMete2=0.0d0
-         RampWRad2=0.0d0
-      ENDIF
+!     The ramps at ITHS-1 and ITHS, from rampsAt (mod_ramp) as the time
+!     stepping forms them: the time since the flux settling period
+!     ended continues the time stepping's, TimeLoc - (FluxSettlingIT
+!     + 10)*DTDP.
+      call setFluxSettlingSteps(DTDPHS)
+      TimeLocHS=dble(ITHS-1)*DTDPHS
+      ramps1=rampsAt(ITHS-1, TimeLocHS,
+     &   TimeLocHS-dble(FluxSettlingIT+10)*DTDP)
+      TimeLocHS=dble(ITHS)*DTDPHS
+      ramps2=rampsAt(ITHS, TimeLocHS,
+     &   TimeLocHS-dble(FluxSettlingIT+10)*DTDP)
+      RampExtFlux1=ramps1%extFlux
+      RampIntFlux1=ramps1%intFlux
+      RampExtFlux2=ramps2%extFlux
+      RampIntFlux2=ramps2%intFlux
+      RampTip2=ramps2%tip
+      RampMete2=ramps2%mete
+      RampWRad2=ramps2%wrad
+      write(16,*) 'Initial RampMete2 is =',RampMete2
 C
 C     jgf48.4627 If user only requests meteorological output, then
 C     set a flag that turns off the calculation of the GWCE and

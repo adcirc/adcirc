@@ -52,8 +52,10 @@ terms.
 -  If NRAMP=1, then DRAMP is relative to coldstart time.
 -  If 1<NRAMP<8, then all DRAMP\* terms are relative to coldstart time plus
    FluxSettlingTime
--  If NRAMP=8, then all DRAMP\* terms are as above, except DRAMPMete is relative
-   to coldstart plus FluxSettlingTime plus DUnRampMete
+-  If NRAMP=8, then all DRAMP\* terms are as above, except DRAMPMete, which is
+   relative to coldstart time plus DUnRampMete. FluxSettlingTime is not added
+   to DUnRampMete, and the meteorological forcing is zero until DUnRampMete has
+   passed.
 
 FluxSettlingTime is used because, for large river systems such as the
 Mississippi River, it can take several days to initialize them and equilibrate.

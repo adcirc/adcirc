@@ -280,9 +280,10 @@ contains
    subroutine BPG2D(TimeLoc)
 
       use ADC_CONSTANTS, only: G, RhoWat0, SigT0
-      use GLOBAL, only: IFNLFA, IDEN, RAMP, NODECODE, NOFF, &
+      use GLOBAL, only: IFNLFA, IDEN, NODECODE, NOFF, &
                         VIDBCPDXOH, VIDBCPDYOH, ETA2, DASigT, &
                         IFSFM, H2
+      use mod_ramp, only: Ramp
       use MESH, only: NE, NM, FDXE, FDYE, NP, AREAS, TOTALAREA, &
                       SFacEle, SFMYEle, SFMXEle
       use Couple2BC3D, only: Update_BC3D_Info, FBPG_Disp_from_BC3D
