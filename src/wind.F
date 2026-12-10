@@ -1862,6 +1862,7 @@ C....                           to correspond with having only a global wind fil
          CALL NWS4GET()
          wvnx1 = wvnx2
          wvny1 = wvny2
+         prn1 = prn2
          CALL NWS4GET()
       ENDIF
 
@@ -1881,6 +1882,7 @@ C....                           to correspond with having only a global wind fil
          CALL NWS6GET()
          wvnx1 = wvnx2
          wvny1 = wvny2
+         prn1 = prn2
          CALL NWS6GET()
          WTIME1 = STATIM*86400.D0
          WTIME2 = WTIME1 + WTIMINC
@@ -1898,6 +1900,7 @@ C         READ(22,*) (NHG,WVNX2(I),WVNY2(I),PRN2(I),I=1,NP)
          CALL NWS7GET()
          wvnx1 = wvnx2
          wvny1 = wvny2
+         prn1 = prn2
          CALL NWS7GET()
          WTIME1 = STATIM*86400.D0
          WTIME2 = WTIME1 + WTIMINC
@@ -2303,6 +2306,7 @@ C     from wind velocity.
          CALL NWS4GET()  !TCM v49.02 Added read for rec. 1
          wvnx1 = wvnx2
          wvny1 = wvny2
+         prn1 = prn2
          CALL NWS4GET()
          DO IT=1,ITHS
             TIMEIT=IT*DTDPHS + STATIM*86400.D0 ! kmd48.33bc - changed the DTDP to DTDPHS
@@ -2353,6 +2357,7 @@ C  tcm v49.16 20100617
          CALL NWS4GET()
          wvnx1 = wvnx2
          wvny1 = wvny2
+         prn1 = prn2
          CALL NWS4GET()
          DO I=1,NP
             WINDX = WVNX1(I)
@@ -2494,6 +2499,7 @@ C     The following CALL statement should be uncommented for normal operation
          CALL NWS6GET()
          wvnx1 = wvnx2
          wvny1 = wvny2
+         prn1 = prn2
          CALL NWS6GET()
          WTIME1=TimeLoc
          WTIME2=WTIME1+WTIMINC
@@ -2539,6 +2545,7 @@ C
          CALL NWS7GET()  !TCMv49.02 Changed (WVNX2,WVNY2,PRN2) to (WVNX1,WVNY1,PRN1)
          wvnx1 = wvnx2
          wvny1 = wvny2
+         prn1 = prn2
          CALL NWS7GET()
          WTIME1=TimeLoc
          WTIME2=WTIME1+WTIMINC
@@ -2564,6 +2571,7 @@ C  tcm v49.16 20100617
          CALL NWS7GET()
          wvnx1 = wvnx2
          wvny1 = wvny2
+         prn1 = prn2
          CALL NWS7GET()
          WTIME1=TimeLoc
          WTIME2=WTIME1+WTIMINC
