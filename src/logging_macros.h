@@ -302,3 +302,9 @@
 #else
 #define COUPLE2BAROCLINIC3D_TRACING .false.
 #endif
+
+#if defined(RAMP_TRACE) || defined(ALL_TRACE)
+#define RAMP_TRACING .true.
+#else
+#define RAMP_TRACING .false.
+#endif

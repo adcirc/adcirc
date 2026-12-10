@@ -17,6 +17,8 @@
 ! along with this program.  If not, see <http://www.gnu.org/licenses/>.
 !
 !-------------------------------------------------------------------------------!
+#include "logging_macros.h"
+!-------------------------------------------------------------------------------!
 !> @brief Ramp settings and ramp functions for the forcings
 !>
 !> The ramp settings from the NRAMP and DRAMP lines of the fort.15, the
@@ -84,9 +86,11 @@ contains
    !----------------------------------------------------------------------------
    subroutine readRampOption(inUnit, echoUnit)
       use mod_terminate, only: terminate, ADCIRC_EXIT_FAILURE
+      use mod_logging, only: t_log_scope, init_log_scope
       implicit none
       integer, intent(in) :: inUnit
       integer, intent(in) :: echoUnit
+      LOG_SCOPE_TRACED("readRampOption", RAMP_TRACING)
 
       ! jgf46.08 Change to the number of ramp functions that will be used.
       read (inUnit, *) NRamp
@@ -117,6 +121,7 @@ contains
    !----------------------------------------------------------------------------
    subroutine readRampLengths(inUnit, echoUnit, DT, STATIM)
       use mod_terminate, only: terminate, ADCIRC_EXIT_FAILURE
+      use mod_logging, only: t_log_scope, init_log_scope
       implicit none
       integer, intent(in) :: inUnit
       integer, intent(in) :: echoUnit
@@ -124,6 +129,7 @@ contains
       real(8), intent(in) :: STATIM
       real(8) :: day
       real(8) :: rampVal
+      LOG_SCOPE_TRACED("readRampLengths", RAMP_TRACING)
 
       ! jgf46.08 Add fine-grained ramp functions.
       ! jgf46.21 Add FluxSettlingTime for IBTYPE=52 to accomodate
@@ -223,9 +229,12 @@ contains
    !> @param[in] DRampIn Ramp length (days)
    !----------------------------------------------------------------------------
    subroutine setRampSettings(NRampIn, DRampIn)
+      use mod_logging, only: t_log_scope, init_log_scope
       implicit none
       integer, intent(in) :: NRampIn
       real(8), intent(in) :: DRampIn
+      LOG_SCOPE_TRACED("setRampSettings", RAMP_TRACING)
+
       NRamp = NRampIn
       DRamp = DRampIn
    end subroutine setRampSettings
