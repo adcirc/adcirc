@@ -58,22 +58,19 @@ module mod_logging
 !>
 !> This type implements automatic cleanup of message sources using
 !> Fortran's FINAL procedure. When a t_log_scope object goes out of
-!> scope, the FINAL procedure is automatically called by the compiler,
-!> ensuring unsetMessageSource() is called even with early returns.
+!> scope, the compiler calls the finalizer, which pops the message
+!> source even with early returns.
 !>
-!> Usage:
-!>   subroutine example()
-!>      type(t_log_scope) :: log_scope
-!>      log_scope = t_log_scope("example")
-!>      ! unsetMessageSource() called automatically on scope exit
-!>   end subroutine
+!> Create one with the LOG_SCOPE or LOG_SCOPE_TRACED macro from
+!> logging_macros.h. Do not assign a t_log_scope: each copy would pop
+!> the source again when it is finalized.
 !-----------------------------------------------------------------------
    integer, parameter :: SOURCE_NAME_LEN = 48 !< max length for source names
 
    type :: t_log_scope
       private
-      logical(kind=1) :: is_active = .false. !< whether this scope is active
-      logical(kind=1) :: trace_enabled = .false. !< whether to emit Enter/Exit messages
+      integer :: depth = 0 !< stack depth this scope pushed, or 0 if inactive
+      logical :: trace_enabled = .false. !< whether to emit Enter/Exit messages
    contains
       final :: cleanup_log_scope
    end type t_log_scope
@@ -128,11 +125,6 @@ module mod_logging
       module procedure t_log_level_constructor
    end interface t_log_level
 
-   interface t_log_scope
-      module procedure create_log_scope
-      module procedure create_log_scope_traced
-   end interface t_log_scope
-
    public :: DEBUG, ECHO, INFO, WARNING, ERROR, &
              openLogFile, screenMessage, logMessage, allMessage, &
              screenUnit, nabout, nscreen, log_unit, t_log_level, t_log_scope, &
@@ -179,7 +171,8 @@ contains
 !>
 !> Pure function that formats a log message according to the configured
 !> format (FULL_STACK or standard). Returns the formatted string without
-!> performing any I/O operations.
+!> performing any I/O operations. The source is omitted when no log scope
+!> is active.
 !>
 !> @param[in] log_level   logging level
 !> @param[in] message     text message to format
@@ -190,18 +183,23 @@ contains
       type(t_log_level), intent(in) :: log_level
       character(*), intent(in) :: message
       character(len=:), allocatable :: formatted
-      character(len=1024) :: temp
 #ifdef FULL_STACK
       integer :: j
-
-      write (temp, '(A, ": ", A, 50(:, "->", A), ": ", A)') &
-         trim(log_level%name()), (trim(messageSources(j)), j=1, sourceNumber), trim(message)
-      formatted = trim(temp)
-#else
-      write (temp, '(A, ": ", A, ": ", A)') &
-         trim(log_level%name()), trim(messageSources(sourceNumber)), trim(message)
-      formatted = trim(temp)
 #endif
+
+      formatted = trim(log_level%name())//": "
+      if (sourceNumber > 0) then
+#ifdef FULL_STACK
+         formatted = formatted//trim(messageSources(1))
+         do j = 2, sourceNumber
+            formatted = formatted//"->"//trim(messageSources(j))
+         end do
+         formatted = formatted//": "
+#else
+         formatted = formatted//trim(messageSources(sourceNumber))//": "
+#endif
+      end if
+      formatted = formatted//trim(message)
    end function formatLogMessage
 
 !-----------------------------------------------------------------------
@@ -352,8 +350,7 @@ contains
 !> level is controlled by NABOUT from the fort.15 file. The actual destination
 !> of messages written to the screen is controlled by NSCREEN from the fort.15 file.
 !> In parallel, only the processor with rank 0 actually writes the message.
-!> This subroutine assumes that setMessageSource has been called at the beginning
-!> of the subroutine that calls this one, and unsetMessageSource must be called at the end.
+!> The message is attributed to the innermost active LOG_SCOPE.
 !>
 !> @param[in] log_level    logging level (DEBUG, ECHO, INFO, WARNING, ERROR)
 !> @param[in] message      text message to write
@@ -385,9 +382,8 @@ contains
 !>
 !> General purpose subroutine to write a message to the fort.16 file.
 !> In parallel, processors of all ranks will write the message to their own
-!> subdomain fort.16 files. This subroutine assumes that setMessageSource has
-!> been called at the beginning of the subroutine that calls this one, and
-!> unsetMessageSource must be called at the end.
+!> subdomain fort.16 files. The message is attributed to the innermost active
+!> LOG_SCOPE.
 !>
 !> @param[in] log_level   logging level (DEBUG, ECHO, INFO, WARNING, ERROR)
 !> @param[in] message     text message to write
@@ -419,87 +415,12 @@ contains
    end subroutine allMessage
 
 !-----------------------------------------------------------------------
-!> @brief Set the name of the subroutine that is writing messages
-!>
-!> This is a private helper function used internally by t_log_scope.
-!> External code should use the LOG_SCOPE() macro instead.
-!> Creates a call stack for message tracking.
-!>
-!> @param[in] source name of the calling subroutine
-!-----------------------------------------------------------------------
-   subroutine setMessageSource(source)
-      implicit none
-      character(*), intent(in) :: source
-
-      sourceNumber = sourceNumber + 1
-      messageSources(sourceNumber) = source
-   end subroutine setMessageSource
-
-!-----------------------------------------------------------------------
-!> @brief Remove the name of the subroutine from the message source stack
-!>
-!> This is a private helper function used internally by t_log_scope's FINAL procedure.
-!> External code should use the LOG_SCOPE() macro which handles cleanup automatically.
-!> Pops the call stack for message tracking.
-!-----------------------------------------------------------------------
-   subroutine unsetMessageSource()
-      implicit none
-
-      sourceNumber = sourceNumber - 1
-   end subroutine unsetMessageSource
-
-!-----------------------------------------------------------------------
-!> @brief Constructor for t_log_scope
-!>
-!> Creates a new log scope guard and automatically calls setMessageSource
-!> to push the source name onto the call stack.
-!>
-!> @param[in] source  name of the calling subroutine/function
-!> @return            initialized log scope object
-!-----------------------------------------------------------------------
-   type(t_log_scope) function create_log_scope(source) result(scope)
-      implicit none
-      character(*), intent(in) :: source
-
-      scope%is_active = .true.
-      scope%trace_enabled = .false.
-      call setMessageSource(source)
-   end function create_log_scope
-
-!-----------------------------------------------------------------------
-!> @brief Constructor for t_log_scope with tracing support
-!>
-!> Creates a new log scope guard with optional Enter/Exit debug messages.
-!> When trace_enabled is .true., automatically emits "Enter." message at
-!> DEBUG level upon construction and "Exit." message upon scope exit.
-!>
-!> @param[in] source        name of the calling subroutine/function
-!> @param[in] trace_enabled whether to emit Enter/Exit debug messages
-!> @return                  initialized log scope object
-!-----------------------------------------------------------------------
-   type(t_log_scope) function create_log_scope_traced(source, trace_enabled) result(scope)
-      implicit none
-      character(*), intent(in) :: source
-      logical, intent(in) :: trace_enabled
-
-      if (sourceNumber <= max_message_source_depth) then
-         scope%is_active = .true.
-         scope%trace_enabled = trace_enabled
-         call setMessageSource(source)
-         if (trace_enabled) then
-            call allMessage(DEBUG, "Enter.")
-         end if
-      end if
-   end function create_log_scope_traced
-
-!-----------------------------------------------------------------------
 !> @brief Initialize a log scope guard
 !>
-!> This subroutine provides an alternative to function-based construction
-!> that avoids temporary object creation issues with Intel compilers.
-!> Intel compilers may prematurely finalize temporary objects returned
-!> from functions, causing incorrect behavior. This subroutine-based
-!> approach directly initializes the provided scope object.
+!> Pushes source onto the message source stack and records the depth it
+!> was pushed at. Called by the LOG_SCOPE and LOG_SCOPE_TRACED macros.
+!> If the stack is full the scope stays inactive and messages are
+!> attributed to the enclosing source.
 !>
 !> @param[inout] scope         log scope object to initialize
 !> @param[in]    source        name of the calling subroutine/function
@@ -511,29 +432,25 @@ contains
       character(*), intent(in) :: source
       logical, intent(in), optional :: trace_enabled
 
-      if (sourceNumber < max_message_source_depth) then
-         scope%is_active = .true.
-         if (present(trace_enabled)) then
-            scope%trace_enabled = trace_enabled
-         else
-            scope%trace_enabled = .false.
-         end if
+      if (sourceNumber >= max_message_source_depth) return
 
-         call setMessageSource(source)
+      sourceNumber = sourceNumber + 1
+      messageSources(sourceNumber) = source
+      scope%depth = sourceNumber
 
-         if (scope%trace_enabled) then
-            call allMessage(DEBUG, "Enter.")
-         end if
-      end if
+      scope%trace_enabled = .false.
+      if (present(trace_enabled)) scope%trace_enabled = trace_enabled
+      if (scope%trace_enabled) call allMessage(DEBUG, "Enter.")
    end subroutine init_log_scope
 
 !-----------------------------------------------------------------------
 !> @brief Finalizer for t_log_scope
 !>
-!> This procedure is automatically called by the compiler when a t_log_scope
-!> object goes out of scope. It ensures that unsetMessageSource() is called
-!> to properly maintain the call stack, even with early returns or exceptions.
-!> If tracing is enabled, emits an "Exit." message before cleanup.
+!> Called by the compiler when a t_log_scope object goes out of scope,
+!> including on early returns. Pops the stack back to just below the depth
+!> this scope pushed, rather than decrementing it, so a nested scope that
+!> was never finalized cannot leave the stack too deep. If tracing is
+!> enabled, emits an "Exit." message first.
 !>
 !> @param[inout] self  log scope object being finalized
 !-----------------------------------------------------------------------
@@ -541,13 +458,15 @@ contains
       implicit none
       type(t_log_scope), intent(inout) :: self
 
-      if (self%is_active) then
-         if (self%trace_enabled) then
-            call allMessage(DEBUG, "Exit.")
-         end if
-         call unsetMessageSource()
-         self%is_active = .false.
+      if (self%depth == 0) return
+
+      ! Skip if the stack is already below this scope (e.g. a copy of it was finalized)
+      if (sourceNumber >= self%depth) then
+         sourceNumber = self%depth
+         if (self%trace_enabled) call allMessage(DEBUG, "Exit.")
+         sourceNumber = self%depth - 1
       end if
+      self%depth = 0
    end subroutine cleanup_log_scope
 
 end module mod_logging
