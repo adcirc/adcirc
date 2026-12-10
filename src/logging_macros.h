@@ -49,8 +49,7 @@
 !> cause premature finalization when using function-based constructors.
 !-----------------------------------------------------------------------
 #ifndef LOG_SCOPE
-#define LOG_SCOPE(fname) type(t_log_scope) :: ls__ ;\
-call init_log_scope(ls__, fname)
+#define LOG_SCOPE(fname) type(t_log_scope) :: ls__ ; call init_log_scope(ls__, fname)
 #endif
 
 !-----------------------------------------------------------------------
@@ -73,8 +72,7 @@ call init_log_scope(ls__, fname)
 !>   end subroutine
 !-----------------------------------------------------------------------
 #ifndef LOG_SCOPE_TRACED
-#define LOG_SCOPE_TRACED(fname, trace_flag) type(t_log_scope) :: ls__ ;\
-call init_log_scope(ls__, fname, trace_flag .or. ALL_TRACING)
+#define LOG_SCOPE_TRACED(fname, trace_flag) type(t_log_scope) :: ls__ ; call init_log_scope(ls__, fname, trace_flag .or. ALL_TRACING)
 #endif
 
 !-----------------------------------------------------------------------
