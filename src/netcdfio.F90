@@ -10485,8 +10485,7 @@ contains
       NBOU_p, NVEL_p, NOPE_p, NP_G_p, SLAM0_p, SFEA0_p, NBVV_p, &
       NVDLL_p, NBDV_p, NVELL_p, X_p, Y_p, &
       IBTYPE_p, IBTYPEE_p, SLAM_p, SFEA_p, &
-      NODECODE_p, G_p, FileFmtRev_p, FileFmtMinor_p, &
-      FileFmtMajor_p, im_p, nscoue_p, nscouv_p, &
+      NODECODE_p, G_p, im_p, nscoue_p, nscouv_p, &
       nscouc_p, nscoum_p, nscouge_p, nscougv_p, nscougc_p, &
       nscougw_p, NM_p, DP_p, RUNDES_p, AGRID_p, title_p, &
       institution_p, source_p, history_p, references_p, comments_p, &
@@ -10504,7 +10503,6 @@ contains
                       SLAM0, SFEA0, AGRID
       use BOUNDARIES, only: NBOU, NVEL, NOPE, NBVV, NVDLL, NBDV, NVELL, &
                             IBTYPE, IBTYPEE, NETA
-      use VERSION, only: FileFmtRev, FileFmtMinor, FileFmtMajor
       use ADC_CONSTANTS, only: G
       use GLOBAL, only: base_date, NODECODE, &
                         NP_G, NE_G, im, nscoue, nscouv, &
@@ -10544,9 +10542,6 @@ contains
       real(8), intent(in) :: SFEA_p(:)
       integer, intent(in) :: NODECODE_p(:)
       real(8), intent(in) :: G_p
-      integer, intent(in) :: FileFmtRev_p
-      integer, intent(in) :: FileFmtMinor_p
-      integer, intent(in) :: FileFmtMajor_p
       integer, intent(in) :: im_p
       integer, intent(in) :: nscoue_p
       integer, intent(in) :: nscouv_p
@@ -10659,9 +10654,6 @@ contains
       allocate (NODECODE(NP_G_p))
       NODECODE = NODECODE_p
       G = G_p
-      FileFmtRev = FileFmtRev_p
-      FileFmtMinor = FileFmtMinor_p
-      FileFmtMajor = FileFmtMajor_p
       im = im_p
       nscoue = nscoue_p
       nscouv = nscouv_p

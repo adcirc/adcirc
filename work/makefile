@@ -362,7 +362,7 @@ BND_MSRC   =  boundaries.F
 PREP_MSRC  =  presizes.F
 PGLO_MSRC  =  pre_global.F
 3D_MSRC    =  global_3dvs.F
-ADC_MSRC   =  version.F sizes.F90 constants.F90 global.F
+ADC_MSRC   =  version.F90 sizes.F90 constants.F90 global.F
 POST_MSRC  =  post_global.F
 HARM_MSRC  =  harmonic_analysis.F90
 VORT_MSRC  =  vortex.F
@@ -748,7 +748,7 @@ help:
 
 #  adcprep modules
 
-$(O_DIR)version.o     :  version.F
+$(O_DIR)version.o     :  version.F90
 $(O_DIR)presizes.o    :  presizes.F $(ADC_MOBJ) $(WIND_MOBJ) $(NWS08_MOBJ) $(O_DIR)global.o $(O_DIR)global_3dvs.o
 $(O_DIR)kdtree2.o     :  kdtree2.F $(O_DIR)sizes.o
 $(O_DIR)mesh.o        :  mesh.F $(O_DIR)version.o $(O_DIR)global.o $(O_DIR)boundaries.o $(O_DIR)hashtable.o $(O_DIR)io.o
@@ -788,7 +788,7 @@ $(O_DIR)aswip.o      :  aswip.F $(VORT_MOBJ) $(NA_MOBJ)
 
 #  adcirc & $(PARALLEL_ADCIRC) modules
 
-$(O_DIR)version.o     :  version.F
+$(O_DIR)version.o     :  version.F90
 $(O_DIR)sizes.o       :  sizes.F90
 $(O_DIR)constants.o   :  constants.F90 $(O_DIR)sizes.o
 $(O_DIR)global.o      :  global.F  $(O_DIR)sizes.o $(O_DIR)constants.o $(O_DIR)kdtree2.o $(O_DIR)logging.o

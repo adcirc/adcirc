@@ -15,35 +15,35 @@
 # ######################################################################################################################
 
 if(WIN32)
-  if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/version.F)
+  if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/version.F90)
     add_custom_target(
       generate_version_file
-      COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/version.F
-              ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F
-      BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F
+      COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/version.F90
+              ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F90
+      BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F90
       COMMENT "Generating ADCIRC version...")
   elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/version_default.F)
     add_custom_target(
       generate_version_file
       COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/version_default.F
-              ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F
-      BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F
+              ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F90
+      BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F90
       COMMENT "Generating ADCIRC version...")
   endif()
 else()
   add_custom_target(
     generate_version_file
     COMMAND ./adcirc_version.py --create-version-file --directory ${CMAKE_CURRENT_SOURCE_DIR} >/dev/null
-    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/version.F
-            ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F
-    BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/version.F90
+            ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F90
+    BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F90
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/scripts
     COMMENT "Generating ADCIRC version...")
 endif()
 
-set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F PROPERTIES GENERATED TRUE)
+set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F90 PROPERTIES GENERATED TRUE)
 
-add_library(adcirc_version OBJECT ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F)
+add_library(adcirc_version OBJECT ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/version_cmake.F90)
 add_library(adcirc::version ALIAS adcirc_version)
 
 add_dependencies(adcirc_version generate_version_file)

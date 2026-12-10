@@ -9091,8 +9091,7 @@ C     we collected in read_global.F and stored in pre_global.F.
       CALL setADCIRCParameters(
      &   base_date, MNE, NBOU,
      &   NVEL, NOPE, MNP, SL0, SF0, NBVV, NVDLL, NBDV, NVELL, X, Y,
-     &   IBTYPE, IBTYPEE, SL1, SF1, NODECODE, G, FileFmtRev,
-     &   FileFmtMinor, FileFmtMajor, im, nscoue, nscouv,
+     &   IBTYPE, IBTYPEE, SL1, SF1, NODECODE, G, im, nscoue, nscouv,
      &   nscouc, nscoum, nscouge, nscougv, nscougc, nscougw, NM,
      &   DP, RUNDES, AGRID, title, institution, source, history,
      &   references, comments, host, convention, contact, DT, ihot,
