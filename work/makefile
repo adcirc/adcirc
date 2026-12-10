@@ -792,7 +792,7 @@ $(O_DIR)version.o     :  version.F90
 $(O_DIR)sizes.o       :  sizes.F90
 $(O_DIR)constants.o   :  constants.F90 $(O_DIR)sizes.o
 $(O_DIR)global.o      :  global.F  $(O_DIR)sizes.o $(O_DIR)constants.o $(O_DIR)kdtree2.o $(O_DIR)logging.o
-$(O_DIR)ramp.o        :  ramp.F90 $(O_DIR)terminate.o
+$(O_DIR)ramp.o        :  ramp.F90 $(O_DIR)logging.o $(O_DIR)terminate.o
 $(O_DIR)internaltide.o : internaltide.F90 $(O_DIR)sizes.o $(O_DIR)global.o
 $(O_DIR)gl2loc_mapping.o : gl2loc_mapping.F90 $(O_DIR)sizes.o $(O_DIR)global.o
 

@@ -192,6 +192,7 @@ option(DEBUG_HARM_TRACE "Write the tracing debug information for the harmonics m
 option(DEBUG_COLDSTART_TRACE "Write the tracing debug information for the coldstart module" OFF)
 option(DEBUG_COUPLE2SWAN_TRACE "Write the tracing debug information for the couple2swan module" OFF)
 option(DEBUG_ADCIRC_TRACE "Write the tracing debug information for the main ADCIRC module" OFF)
+option(DEBUG_RAMP_TRACE "Write the tracing debug information for the ramp module" OFF)
 option(DEBUG_HOLLAND "Write the debugging information for the symmetric Holland model" OFF)
 option(DEBUG_NWS14 "Write the debugging information for NWS=14 interpolation" OFF)
 mark_as_advanced(
@@ -217,6 +218,7 @@ mark_as_advanced(
   DEBUG_COLDSTART_TRACE
   DEBUG_COUPLE2SWAN_TRACE
   DEBUG_ADCIRC_TRACE
+  DEBUG_RAMP_TRACE
   DEBUG_HOLLAND
   DEBUG_NWS14)
 
