@@ -31,59 +31,102 @@ set(Fortran_LINELENGTH_FLAG "")
 set(Fortran_COMPILER_SPECIFIC_FLAG "")
 
 # ######################################################################################################################
-# Detect Fortran line length flag using feature detection
+# Fortran line length flag
 # ######################################################################################################################
-# Test common Fortran line length flags in order of preference
-set(LINE_LENGTH_FLAGS
-    "-ffixed-line-length-none" # GNU (unlimited)
-    "-132" # Intel
-    "-Mextend" # PGI/NVHPC
-    "-ffixed-line-length=132" # LLVM Flang
-    "-extend-source" # Cray
-    "-qfixed=132" # IBM XL
-)
+# Known compilers get their flag by ID. Probing alone is order-dependent: a compiler that only warns about another
+# compiler's flag passes the check and gets a flag that does nothing.
+set(_known_linelength_flag "")
+set(_probe_linelength_flags TRUE)
+if(CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
+  set(_known_linelength_flag "-ffixed-line-length-none")
+elseif(CMAKE_Fortran_COMPILER_ID MATCHES "^Intel")
+  set(_known_linelength_flag "-132")
+elseif(CMAKE_Fortran_COMPILER_ID MATCHES "^(NVHPC|PGI)$")
+  set(_known_linelength_flag "-Mextend")
+elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "LLVMFlang")
+  set(_known_linelength_flag "-ffixed-line-length=132")
+elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "XL")
+  set(_known_linelength_flag "-qfixed=132")
+elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "Cray")
+  # Never probe Cray: ftn parses -f, -M and -e as options taking arguments, so the other compilers' flags can give false
+  # positives (e.g. -Mextend read as "-M extend")
+  set(_known_linelength_flag "-N132")
+  set(_probe_linelength_flags FALSE)
+endif()
 
-foreach(flag ${LINE_LENGTH_FLAGS})
-  string(MAKE_C_IDENTIFIER "COMPILER_SUPPORTS${flag}" flag_var)
-  CHECK_Fortran_COMPILER_FLAG("${flag}" ${flag_var})
+if(_known_linelength_flag)
+  string(MAKE_C_IDENTIFIER "COMPILER_SUPPORTS${_known_linelength_flag}" flag_var)
+  CHECK_Fortran_COMPILER_FLAG("${_known_linelength_flag}" ${flag_var})
   if(${flag_var})
-    set(Fortran_LINELENGTH_FLAG "${flag}")
-    break()
+    set(Fortran_LINELENGTH_FLAG "${_known_linelength_flag}")
+  else()
+    message(WARNING "${CMAKE_Fortran_COMPILER_ID} compiler rejected expected line length flag "
+                    "${_known_linelength_flag}")
   endif()
-endforeach()
+endif()
+
+# Fall back to probing for unknown compilers, or if a known compiler rejected its flag
+if(NOT Fortran_LINELENGTH_FLAG AND _probe_linelength_flags)
+  set(LINE_LENGTH_FLAGS
+      "-ffixed-line-length-none" # GNU (unlimited)
+      "-132" # Intel
+      "-Mextend" # PGI/NVHPC
+      "-ffixed-line-length=132" # LLVM Flang
+      "-qfixed=132" # IBM XL
+  )
+
+  foreach(flag ${LINE_LENGTH_FLAGS})
+    string(MAKE_C_IDENTIFIER "COMPILER_SUPPORTS${flag}" flag_var)
+    CHECK_Fortran_COMPILER_FLAG("${flag}" ${flag_var})
+    if(${flag_var})
+      set(Fortran_LINELENGTH_FLAG "${flag}")
+      break()
+    endif()
+  endforeach()
+endif()
 
 if(NOT Fortran_LINELENGTH_FLAG)
   message(WARNING "Could not determine Fortran line length flag. Long fixed-form lines may fail to compile.")
 endif()
 
 # ######################################################################################################################
-# Intel-specific compiler flags
+# Compiler-specific flags
 # ######################################################################################################################
+# Intel and Cray put automatic arrays and temporaries on the stack; move them to the heap unless the stack is unlimited
+set(STACKSIZE "")
+if(UNIX AND CMAKE_Fortran_COMPILER_ID MATCHES "^Intel|^Cray$")
+  execute_process(
+    COMMAND sh -c "ulimit -s"
+    OUTPUT_VARIABLE STACKSIZE
+    OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  if(STACKSIZE STREQUAL "unlimited")
+    message(STATUS "Unlimited stack size detected. No heap array flag added.")
+    set(STACKSIZE "")
+  endif()
+endif()
+
 if(CMAKE_Fortran_COMPILER_ID MATCHES "^Intel")
-  set(Fortran_COMPILER_SPECIFIC_FLAG "")
   list(
     APPEND
     Fortran_COMPILER_SPECIFIC_FLAG
     "-assume"
     "byterecl")
 
-  if(UNIX)
-    execute_process(
-      COMMAND sh -c "ulimit -s"
-      OUTPUT_VARIABLE STACKSIZE
-      OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-
-    if(STACKSIZE STREQUAL "unlimited")
-      message(STATUS "Unlimited stack size detected. No heap array flag added.")
-    elseif(STACKSIZE)
-      message(STATUS "Stack size: ${STACKSIZE}KB - adding heap-arrays flag")
-      message(STATUS "Note: netcdf-fortran should also be compiled with -heap-arrays ${STACKSIZE}")
-      list(
-        APPEND
-        Fortran_COMPILER_SPECIFIC_FLAG
-        "-heap-arrays"
-        "${STACKSIZE}")
-    endif()
+  if(STACKSIZE)
+    message(STATUS "Stack size: ${STACKSIZE}KB - adding heap-arrays flag")
+    message(STATUS "Note: netcdf-fortran should also be compiled with -heap-arrays ${STACKSIZE}")
+    list(
+      APPEND
+      Fortran_COMPILER_SPECIFIC_FLAG
+      "-heap-arrays"
+      "${STACKSIZE}")
+  endif()
+elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "Cray")
+  # Cray RECL is already in bytes, so there is no counterpart to Intel's -assume byterecl. Unlike -heap-arrays, -h
+  # heap_allocate has no size threshold: every variable-size local array and temporary goes on the heap.
+  if(STACKSIZE)
+    message(STATUS "Stack size: ${STACKSIZE}KB - adding -hheap_allocate flag")
+    list(APPEND Fortran_COMPILER_SPECIFIC_FLAG "-hheap_allocate")
   endif()
 endif()
 
