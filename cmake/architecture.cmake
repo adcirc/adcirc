@@ -92,42 +92,20 @@ endif()
 # ######################################################################################################################
 # Compiler-specific flags
 # ######################################################################################################################
-# Intel and Cray put automatic arrays and temporaries on the stack; move them to the heap unless the stack is unlimited
-set(STACKSIZE "")
-if(UNIX AND CMAKE_Fortran_COMPILER_ID MATCHES "^Intel|^Cray$")
-  execute_process(
-    COMMAND sh -c "ulimit -s"
-    OUTPUT_VARIABLE STACKSIZE
-    OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-  if(STACKSIZE STREQUAL "unlimited")
-    message(STATUS "Unlimited stack size detected. No heap array flag added.")
-    set(STACKSIZE "")
-  endif()
-endif()
-
+# Intel and Cray put automatic arrays and temporaries on the stack by default, so move them to the heap. Checking ulimit
+# here would only see the configuring shell's stack limit, not the one the model runs with.
 if(CMAKE_Fortran_COMPILER_ID MATCHES "^Intel")
+  # Without a size, -heap-arrays puts every automatic array and temporary on the heap. A size threshold only applies to
+  # arrays whose size is known at compile time.
   list(
     APPEND
     Fortran_COMPILER_SPECIFIC_FLAG
     "-assume"
-    "byterecl")
-
-  if(STACKSIZE)
-    message(STATUS "Stack size: ${STACKSIZE}KB - adding heap-arrays flag")
-    message(STATUS "Note: netcdf-fortran should also be compiled with -heap-arrays ${STACKSIZE}")
-    list(
-      APPEND
-      Fortran_COMPILER_SPECIFIC_FLAG
-      "-heap-arrays"
-      "${STACKSIZE}")
-  endif()
+    "byterecl"
+    "-heap-arrays")
 elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "Cray")
-  # Cray RECL is already in bytes, so there is no counterpart to Intel's -assume byterecl. Unlike -heap-arrays, -h
-  # heap_allocate has no size threshold: every variable-size local array and temporary goes on the heap.
-  if(STACKSIZE)
-    message(STATUS "Stack size: ${STACKSIZE}KB - adding -hheap_allocate flag")
-    list(APPEND Fortran_COMPILER_SPECIFIC_FLAG "-hheap_allocate")
-  endif()
+  # Cray RECL is already in bytes, so there is no counterpart to Intel's -assume byterecl
+  list(APPEND Fortran_COMPILER_SPECIFIC_FLAG "-hheap_allocate")
 endif()
 
 # Display final flags
