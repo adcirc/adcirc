@@ -31,7 +31,7 @@ ifneq ($(origin ADCDIR), environment)
   $(info Setting to $(ADCDIR) ) 
 endif
 
-INCDIRS := -I. -I$(ADCDIR)/work/odircp -I$(ADCDIR)/prep
+INCDIRS := -I. -I$(ADCDIR)/work/odircp -I$(ADCDIR)/prep -I$(ADCDIR)/src
 LIBDIRS := -L. -L$(ADCDIR) 
 LIBSS   := -ladc  -lnetcdf  -lnetcdff -lhdf5 -lhdf5_fortran
 
