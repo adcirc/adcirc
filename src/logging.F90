@@ -146,7 +146,7 @@ contains
 !-----------------------------------------------------------------------
    type(t_log_level) function t_log_level_constructor(level_code) result(log_level)
       implicit none
-      integer, intent(in), optional :: level_code
+      integer, intent(in) :: level_code
 
       select case (level_code)
       case (LOG_LEVEL_DEBUG)
