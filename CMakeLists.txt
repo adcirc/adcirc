@@ -134,6 +134,10 @@ include(options_select)
 # ...Translate the selected options list into compiler flags
 include(options_flags)
 
+# ...CMake only adds -DNDEBUG for C/C++. Add it for Fortran too (outside Debug
+#    builds) so the per-stage DG debug checks in dg_integration.F90 are compiled out.
+add_compile_definitions($<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<NOT:$<CONFIG:Debug>>>:NDEBUG>)
+
 # ...Ensure that the netCDF libraries are working
 include(netcdf_check)
 

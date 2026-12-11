@@ -153,6 +153,9 @@ Casey 251212: Adding time control.
      &   dynamicWaterLevelCorrectionMultiplier,
      &   read_NWS14_NetCdf_using_core_0
       USE OWIWIND,ONLY: nPowellSearchDomains
+      USE dg_control, only: dg_cont, set_dg_mode,
+     &   read_dg_control, found_dg_control_nml,
+     &   dg_mass_check, dg_trace_node, dg_trace_start, dg_lim_noflat_tol
       USE MOD_WETDRY, ONLY : noffActive, velmin
       USE ITPACKV
       USE GWCE, ONLY : a00, b00, c00, convcr, isldia, itmax,
@@ -699,6 +702,15 @@ C.... DMW
       subgrid_level0 = level0
       subgrid_level1 = level1
       rewind(15)
+
+!     DG options: optional &dgControl namelist (dg_control module)
+      call read_dg_control(15)
+      write(scratchMessage,'(a,l1,a,l1,a,i0,a,es13.5e3,a,es12.5)')
+     &   "dgControl found=",found_dg_control_nml,
+     &   " massCheck=",dg_mass_check," traceNode=",dg_trace_node,
+     &   " traceStart (s)=",dg_trace_start,
+     &   " limNoFlatTol=",dg_lim_noflat_tol
+      call logMessage(ECHO,trim(scratchMessage))
 
 c...  tcm v52.30.01 Addtions for Using Smagorinsky Namelist Options
 c...  read through the fort.15 file for the namelist (Smag_Control) for
@@ -1249,6 +1261,12 @@ c     - - - - - - - - - - - - - - - - - - - - - - - -
          ILump=0
          WRITE(16,*) '    ADCIRC is configured for a 3D run using',
      &        ': New GWCE and stress based Momentum Eqs.'
+      ELSEIF (IM.EQ.4) THEN
+         C2DDI         = .TRUE.
+         call set_dg_mode()
+         ILump=0
+         WRITE(16,*) '    ADCIRC is configured for a Barotropic 2DDI ',
+     &        'run using: DG continuity formulation and CG Momentum Eq formulations'
 c     - - - - - - - - - - - - - - - - - - - - - - - -
 c     f i n e   g r a i n e d   o p t i o n s ( i m )
 c     - - - - - - - - - - - - - - - - - - - - - - - -
@@ -1391,9 +1409,13 @@ c     - - - - - - - - - - - - - - - - - - - - - - - -
             WRITE(16,*) '        w/ implicit finite-amplitude term'
             CAliDisp = .TRUE.
             WRITE(16,*) '        & Alis improved dispersion relation'
+         ELSEIF (IMDig6.EQ.4) THEN
+            Ilump=1
+            call set_dg_mode()
+            WRITE(16,*) '        Elevation solved with DG formulation'
          ENDIF
          ! WJP modifications for adding baroclinic mode
-         IF (IMDig6 > 3) THEN
+         IF (IMDig6 > 4) THEN
             CBaroclinic = .TRUE.
             WRITE(16,*) '        and baroclinic mode'
          ENDIF
@@ -2566,6 +2588,14 @@ C...  2DDI non-conservative momentum equations.
      &                  message="NOLICA = 2 requires a 2DDI run with "//
      &                  "the non-conservative momentum equations "//
      &                  "(fourth IM digit 1, positive DTDP).")
+      ENDIF
+C...  The NOLICA=2 streamline term in Mom_Eqs_New_NC ignores the DG
+C...  upwinded advection at elevation-specified boundary nodes, so it is
+C...  not supported with DG continuity.
+      IF ((NOLICA.EQ.2).AND.DG_CONT) THEN
+         CALL terminate(exit_code=ADCIRC_EXIT_FAILURE,
+     &                  message="NOLICA = 2 is not supported with DG "//
+     &                  "continuity (IM ending in 4).")
       ENDIF
       DTDPHS = DTDP ! jgf51.14: Initialize; may be changed in hstart()
 
