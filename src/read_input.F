@@ -2597,6 +2597,14 @@ C...  not supported with DG continuity.
      &                  message="NOLICA = 2 is not supported with DG "//
      &                  "continuity (IM ending in 4).")
       ENDIF
+C...  The DG pressure gradient and jump terms are only in Mom_Eqs_New_NC
+C...  (non-conservative momentum, 4th digit of a fine-grained IM = 1).
+      IF (DG_CONT.AND..NOT.CME_New_NC) THEN
+         CALL terminate(exit_code=ADCIRC_EXIT_FAILURE,
+     &                  message="DG continuity requires the non-"//
+     &                  "conservative momentum equations (4th digit "//
+     &                  "of a fine-grained IM = 1).")
+      ENDIF
       DTDPHS = DTDP ! jgf51.14: Initialize; may be changed in hstart()
 
 C...
