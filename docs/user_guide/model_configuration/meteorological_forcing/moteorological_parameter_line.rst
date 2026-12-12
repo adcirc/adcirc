@@ -500,7 +500,7 @@ format <fort22>` and :ref:`wind stress <wind_stress>` pages.
      - 13
      - ``WTIMINC``
      - f22nc
-     - `NWS13 <NWS13>`__
+     - :ref:`NWS13 <nws13>`
    * - 
      - m, rs
      - 113

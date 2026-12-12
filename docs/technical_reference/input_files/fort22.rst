@@ -47,7 +47,7 @@ NWS Parameter Index
      - Wind velocity (10 m) and atmospheric pressure from a sequence of stripped down National Weather Service (NWS) ETA 29km model output files
    * - :ref:`NWS = 12 or -12 <nws-12>`
      - OWI (Oceanweather Inc.) format with nested meteorological grids in ASCII format
-   * - :ref:`NWS = 13 or -13 <nws-12>`
+   * - :ref:`NWS = 13 or -13 <nws-13>`
      - OWI (Oceanweather Inc.) format with nested meteorological grids in netCDF format
    * - :ref:`NWS = 14 or -14 <nws-14>`
      - Gridded GRIB2 or netCDF wind and pressure data
