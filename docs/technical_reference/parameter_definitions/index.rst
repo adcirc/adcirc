@@ -354,6 +354,8 @@ IM
 
    = 21 Baroclinic 3D run using New GWCE and velocity based Momentum equations
 
+   = 4 Barotropic 2DDI run using :ref:`DG continuity <dg_continuity>` (discontinuous Galerkin) and CG Momentum equations instead of the GWCE. A fine-grained IM with a last digit of 4 (e.g. 111114) does the same; its fourth digit must be 1.
+
    = 111112 Barotropic 2DDI run using the lumped GWCE (instead of the default fully consistent GWCE). This option is needed to run ADCIRC in lumped + explicit mode, thereby bypassing the iterative solver. Explicit mode also requires specifying coefficients A00, B00, C00 (= 0, 1, 0) in this file. (see below)
 
    = 611112 Barotropic 3D run using the lumped GWCE (instead of the default fully consistent GWCE). This option is needed to run ADCIRC in lumped + explicit mode, thereby bypassing the iterative solver. Explicit mode also requires specifying coefficients A00, B00, C00 (= 0, 1, 0) in this file. (see below)

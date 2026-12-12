@@ -80,8 +80,12 @@ contains
 
       use GLOBAL, only: METONLY, NDDT, CTIP, C2DDI, C3DVS, C2D_PTrans, NT, &
                         NWS, WSX2, WSY2, PR2, WVNXOUT, WVNYOUT, &
-                        usingDynamicWaterLevelCorrection
+                        usingDynamicWaterLevelCorrection, H1, H2
       use GWCE, only: solveGWCE
+      use dg_integration, only: dg_hydro_timestep
+      use dg_control, only: dg_cont
+      use subgrid, only: subgrid_level0
+      use mod_terminate, only: terminate, ADCIRC_EXIT_FAILURE
       use MOMENTUM2D, only: solve2DMomentumEq
       use MOMENTUM3D, only: solve3DVSMomentumEq
       use WIND, only: CLOSE_MET_FILES, getMeteorologicalForcing
@@ -120,9 +124,21 @@ contains
 
          call applyFluxBoundaryConditions(IT, TimeLoc, TimeH)
 
-         call solveGWCE(it, ITIME_BGN, timeloc, timeh)
-
-         call applyWettingAndDrying(IT)
+         if (DG_CONT) then
+            ! DG continuity replaces the GWCE; DG wet/dry (Bunya et al.
+            ! 2009) is applied inside dg_hydro_timestep, so ADCIRC's own
+            ! wetting and drying is bypassed.
+            if (subgrid_level0) then
+               call terminate(exit_code=ADCIRC_EXIT_FAILURE, &
+                              message="Subgrid is not supported with DG continuity " &
+                              //"(IM ending in 4)")
+            end if
+            call dg_hydro_timestep(it, timeh)
+            H1 = H2
+         else
+            call solveGWCE(it, ITIME_BGN, timeloc, timeh)
+            call applyWettingAndDrying(IT)
+         end if
 
          call updateFlowDepth()
 
@@ -1013,7 +1029,7 @@ contains
                KEMAX = I
             end if
             VELABS = UU2(I)*UU2(I) + VV2(I)*VV2(I)
-            if (VELABS > VELMAX) then
+            if ((NODECODE(I) == 1) .and. (VELABS > VELMAX)) then
                VELMAX = VELABS
                KVMAX = I
             end if

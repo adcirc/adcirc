@@ -399,6 +399,8 @@ BC3D_MSRC = couple2baroclinic3D.F
 GL2LOC_MSRC = gl2loc_mapping.F90
 TIDE_MSRC = astronomic.F90 sun.F90 moon.F90 sun_moon_system.F90 ephemerides.F90 tidalpotential.F90 
 ITTIDE_MSRC = internaltide.F90
+# DG continuity: run-time control module, used outside the DG solver too
+DG_MSRC = dg_control.F90
 
 HASH_MOBJ:= $(patsubst %.F90, $(O_DIR)%.o, $(HASH_MSRC) )
 WD_MOBJ:= $(patsubst %.F90, $(O_DIR)%.o, $(WD_MSRC) )
@@ -446,12 +448,19 @@ GL2LOC_MOBJ :=  $(patsubst %.F90, $(O_DIR)%.o, $(GL2LOC_MSRC) )
 ITTIDE_MOBJ :=  $(patsubst %.F90, $(O_DIR)%.o, $(ITTIDE_MSRC) )
 TIDE_MOBJ := $(patsubst %.F90, $(O_DIR)%.o, $(TIDE_MSRC) )
 NCE_MOBJ := $(patsubst %.F90, $(O_DIR)%.o, $(NCE_MSRC) )
+DG_MOBJ := $(patsubst %.F90, $(O_DIR)%.o, $(DG_MSRC) )
+# DG element-based halo exchange (MPI builds only)
+ifeq ($(BUILDTYPE),$(filter $(BUILDTYPE),$(LIBADC) $(PARALLEL_ADCIRC) padcswan))
+DGMSG_MOBJ := $(O_DIR)messenger_elem.o
+else
+DGMSG_MOBJ :=
+endif
 
 ############################# Source & Object Files ######################
 
 METIS_SRC  =  metis.F
 PREP_SRC   =  adcprep.F decomp.F prep_weir.F read_global.F prep.F interp.F 
-ADC_SRC    =  adcirc.F90 weir_boundary.F90 wetdry.F90 read_input.F cstart.F hstart.F gwce.F momentum2d.F momentum3d.F90 vew1d.F90 baroclinic.F90 flux_boundaries.F90 transport_2d.F90 timestep.F90 vsmy.F transport_3d.F
+ADC_SRC    =  adcirc.F90 weir_boundary.F90 wetdry.F90 read_input.F cstart.F hstart.F gwce.F momentum2d.F momentum3d.F90 vew1d.F90 baroclinic.F90 flux_boundaries.F90 transport_2d.F90 timestep.F90 vsmy.F transport_3d.F dg.F90 dg_integration.F90
 POST_SRC   =  adcpost.F post.F compare.F diffmerge.F 
 P15_SRC    =  p15.F
 OWI_SRC    =  owi22.F
@@ -639,19 +648,19 @@ endif
 
 ifeq ($(NETCDF),enable)
    $(LIBADC) :: $(O_DIR) $(ADC_MOBJ) $(HASH_MOBJ) $(LOG_MOBJ) $(IO_MOBJ) $(MSG_MOBJ) $(NCE_MOBJ) $(MESH_MOBJ) $(TIDE_MOBJ) $(GL2LOC_MOBJ) $(ITTIDE_MOBJ) $(NA_MOBJ) \
-	        $(KDTREE_MOBJ) $(SPG_MOBJ) $(BC3D_MOBJ) $(WIND_MOBJ) $(NWS08_MOBJ) $(GIO_MOBJ) $(AGIO_MOBJ) $(ADC_OBJ)
+	        $(KDTREE_MOBJ) $(SPG_MOBJ) $(BC3D_MOBJ) $(WIND_MOBJ) $(NWS08_MOBJ) $(GIO_MOBJ) $(AGIO_MOBJ) $(DG_MOBJ) $(DGMSG_MOBJ) $(ADC_OBJ)
 	ar $(ARFLAGS) $@  $(ADC_MOBJ) $(3D_MOBJ) $(LOG_MOBJ) $(IO_MOBJ) $(MSG_MOBJ) $(HASH_MOBJ) $(TIDE_MOBJ) $(MESH_MOBJ) $(GL2LOC_MOBJ) $(ITTIDE_MOBJ) \
 	         $(NA_MOBJ) $(GIO_MOBJ) $(AGIO_MOBJ) $(KDTREE_MOBJ) \
                  $(SPG_MOBJ) $(BC3D_MOBJ) $(WIND_MOBJ) $(NWS08_MOBJ) $(BND_MOBJ) $(HARM_MOBJ) $(WRIT_MOBJ) \
-                 $(WRITER_MOBJ) $(SUBD_MOBJ) $(NC_MOBJ) $(VORT_MOBJ) $(SOLV_MOBJ) $(ADC_OBJ)
+                 $(WRITER_MOBJ) $(SUBD_MOBJ) $(NC_MOBJ) $(VORT_MOBJ) $(SOLV_MOBJ) $(DG_MOBJ) $(DGMSG_MOBJ) $(ADC_OBJ)
 	ar -ts $@
 else
    $(LIBADC) :: $(O_DIR) $(ADC_MOBJ) $(HASH_MOBJ) $(LOG_MOBJ) $(IO_MOBJ) $(MESH_MOBJ) $(TIDE_MOBJ) $(GL2LOC_MOBJ) $(ITTIDE_MOBJ) $(NA_MOBJ) $(MSG_MOBJ) \
-	        $(KDTREE_MOBJ) $(SPG_MOBJ) $(BC3D_MOBJ) $(WIND_MOBJ) $(NWS08_MOBJ) $(GIO_MOBJ) $(AGIO_MOBJ) $(ADC_OBJ)
+	        $(KDTREE_MOBJ) $(SPG_MOBJ) $(BC3D_MOBJ) $(WIND_MOBJ) $(NWS08_MOBJ) $(GIO_MOBJ) $(AGIO_MOBJ) $(DG_MOBJ) $(DGMSG_MOBJ) $(ADC_OBJ)
 	ar $(ARFLAGS) $@  $(ADC_MOBJ) $(3D_MOBJ) $(LOG_MOBJ) $(IO_MOBJ) $(MSG_MOBJ) $(HASH_MOBJ) $(MESH_MOBJ) $(TIDE_MOBJ) $(GL2LOC_MOBJ) $(ITTIDE_MOBJ) \
 	         $(NA_MOBJ) $(GIO_MOBJ) $(AGIO_MOBJ) $(KDTREE_MOBJ) \
                  $(SPG_MOBJ) $(BC3D_MOBJ) $(WIND_MOBJ) $(NWS08_MOBJ) $(BND_MOBJ) $(HARM_MOBJ) $(WRIT_MOBJ) \
-                 $(WRITER_MOBJ) $(SUBD_MOBJ) $(VORT_MOBJ) $(SOLV_MOBJ) $(ADC_OBJ)
+                 $(WRITER_MOBJ) $(SUBD_MOBJ) $(VORT_MOBJ) $(SOLV_MOBJ) $(DG_MOBJ) $(DGMSG_MOBJ) $(ADC_OBJ)
 	ar -ts $@
 endif
 
@@ -701,7 +710,7 @@ endif
 	$(CF) $(FFLAGS) -o $@ $(wildcard $(O_DIR)*.o) $(LIBS) $(LDFLAGS)
 
    aswip ::   $(ADCIRC_DEP) $(ASW_OBJ)
-	$(CF) $(FFLAGS) -o $@ $(ADC_MOBJ) $(HAS_MOBJ) $(LOG_MOBJ) $(IO_MOBJ) $(MESH_MOBJ) $(TERM_MOBJ) $(TIDE_MOBJ) $(ITTIDE_MOBJ) $(WIND_MOBJ) $(NWS08_MOBJ) $(NCE_MOBJ) $(NA_MOBJ) $(SG_MOBJ) $(PREC_MOBJ) $(CONS_MOBJ) $(VORT_MOBJ) $(LSQ_MOBJ) $(FITP_MOBJ) $(ASW_OBJ) $(KDTREE_MOBJ) $(HASH_MOBJ) $(BND_MOBJ) $(LIBS) $(LDFLAGS)
+	$(CF) $(FFLAGS) -o $@ $(ADC_MOBJ) $(HAS_MOBJ) $(LOG_MOBJ) $(IO_MOBJ) $(MESH_MOBJ) $(TERM_MOBJ) $(TIDE_MOBJ) $(ITTIDE_MOBJ) $(WIND_MOBJ) $(NWS08_MOBJ) $(NCE_MOBJ) $(NA_MOBJ) $(SG_MOBJ) $(PREC_MOBJ) $(CONS_MOBJ) $(VORT_MOBJ) $(LSQ_MOBJ) $(FITP_MOBJ) $(ASW_OBJ) $(KDTREE_MOBJ) $(HASH_MOBJ) $(BND_MOBJ) $(DG_MOBJ) $(LIBS) $(LDFLAGS)
 
    adccmp :  $(O_DIR) $(CMP_OBJ)
 	$(CF) $(FFLAGS) -o $@ $(wildcard $(O_DIR)*.o)
@@ -879,6 +888,19 @@ $(O_DIR)weir_pairs.o : weir_pairs.F90 $(ADC_MOBJ) $(MSG_MOBJ)
 $(O_DIR)quadrature.o : quadrature.F90
 # WJP
 $(O_DIR)couple2baroclinic3D.o : couple2baroclinic3D.F $(ADC_MOBJ) $(SPG_MOBJ)
+# DG continuity solver (IM ending in 4)
+$(O_DIR)dg_control.o  : dg_control.F90
+$(O_DIR)messenger_elem.o : messenger_elem.F90 $(O_DIR)sizes.o $(O_DIR)global.o
+$(O_DIR)dg.o          : dg.F90 $(ADC_MOBJ) $(TERM_MOBJ) $(MESH_MOBJ) $(BND_MOBJ) $(NA_MOBJ) $(DGMSG_MOBJ)
+$(O_DIR)dg_integration.o : dg_integration.F90 $(O_DIR)dg.o $(DG_MOBJ) $(GWCE_MOBJ) $(ADC_MOBJ) $(TERM_MOBJ) $(MESH_MOBJ) $(BND_MOBJ) $(NA_MOBJ) $(MSG_MOBJ) $(DGMSG_MOBJ)
+$(O_DIR)mesh.o        : $(O_DIR)dg_control.o
+$(O_DIR)momentum2d.o  : $(O_DIR)dg.o $(DG_MOBJ)
+$(O_DIR)write_output.o : $(DG_MOBJ)
+$(O_DIR)read_input.o  : $(DG_MOBJ)
+$(O_DIR)timestep.o    : $(O_DIR)dg_integration.o $(DG_MOBJ)
+$(O_DIR)adcirc.o      : $(DG_MOBJ)
+$(O_DIR)prep.o        : $(DG_MOBJ)
+$(O_DIR)read_global.o : $(DG_MOBJ)
 
 #  adcirc & $(PARALLEL_ADCIRC)
 
