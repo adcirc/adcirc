@@ -6,7 +6,7 @@ module DG
    implicit none
    private
    public :: ze, ze_nodal, U_modal, V_modal, nedel, wdflg, neled, ncele, dg_basis
-   public :: rhs_ze, g2root, slopeflag
+   public :: rhs_ze, slopeflag
    public :: phi_corner, el_count, eletab, leq, nleq, nleqg
    public :: needn, qnph_dg, qnam_dg, nedno
    public :: sinnx, cosnx, hb, xlen, nedsd, niedn, nagp, xfac, yfac
@@ -16,7 +16,7 @@ module DG
    public :: mned, nedges
    public :: psi2, psi3, psi1, etiminc_dg
    public :: edgeq, nfeds, qtratio
-   public :: nfedn, fluxtype, jumpX, jumpY
+   public :: nfedn, jumpX, jumpY
    public :: trace_node
 
    ! Local number of the node whose momentum terms are printed this step
@@ -25,7 +25,7 @@ module DG
    integer :: trace_node = 0
 
    protected :: nedel, neled
-   protected :: g2root, slopeflag
+   protected :: slopeflag
    protected :: phi_corner, el_count, eletab, leq, nleq, nleqg
    protected :: needn, nedno
    protected :: sinnx, cosnx, hb, xlen, nedsd, niedn, nagp, xfac, yfac
@@ -56,7 +56,6 @@ module DG
   !! `NCELE` = `NOFF*NODECODE(n1)*NODECODE(n2)*NODECODE(n3)`
    real(sz), allocatable :: jumpX(:), jumpY(:)
 
-   integer :: fluxtype
    integer :: dofh
   !! DG polynomial order (degrees of freedom). Currently only 1 is supported.
 
@@ -153,8 +152,6 @@ module DG
    !.....These (below) are defined in slopelimiter.F
 
    ! namo - for ADCIRC -----------------------------------------------
-
-   real(sz) :: G2ROOT
 
    real(SZ) :: etiminc_dg
 
@@ -413,8 +410,6 @@ contains
       PL = 1
       PH = 1
       SLOPEFLAG = 6
-      fluxtype = 2
-      G2ROOT = sqrt(G/2.d0)
 
       !.....Set nonlinear flags
       ! Linear vs. nonlinear DG continuity follows NOLIFA, the ADCIRC finite-amplitude
