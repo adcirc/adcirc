@@ -513,6 +513,7 @@ C---------------------------------------------------------------------
       USE PREP_WEIR
       USE NODALATTRIBUTES, ONLY : outputTau0
       use memory_usage
+      use dg_control, only : read_dg_control
       IMPLICIT NONE
 
 C    ===================================================================
@@ -669,6 +670,9 @@ c... tcm v50.79 added
 C-------------------------------------------------------------
 !Aman Tejaswi added namelist for NETCDF Inset
 
+C     DG options namelist (&dgControl), passed through by PREP15
+      call read_dg_control(15)
+C
       READ(UNIT = 15, NML = InterpInset,IOSTAT = ios_interpinset)
       if ( ios_interpinset.ge.0) then
          found_InterpInset_Namelist  = .true.

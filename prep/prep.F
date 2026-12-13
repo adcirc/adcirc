@@ -1793,6 +1793,7 @@ C---------------------------------------------------------------------------C
       USE MOD_HARMONIC_ANALYSIS, ONLY : NAMEFR
       use subprep, only : subdomainOn, found_sm_nml ! NCSU Subdomain Modeling
       use nodalattributes, only : outputTau0
+      use dg_control, only : write_dg_control
       IMPLICIT NONE
       integer(8) :: nbytes = 0
       INTEGER I,J,K,M,JG,JP,KK, ios_stations
@@ -2308,6 +2309,8 @@ Casey 251212: Adding time control.
             write(15,*) '! -- End Met Control Namelist --'
          endif
 
+
+         call write_dg_control(15)
 
          IF( found_InterpInset_Namelist ) then 
             WRITE(15,*) "!---Begin InterpInset Namelist-----!"
@@ -2992,6 +2995,208 @@ Casey 100209: Changed I8 to I12 through this section.
 3062  FORMAT('NSTA3DT ',3I12)
       END SUBROUTINE PREP18
 
+      SUBROUTINE PREPDG18()
+      USE PRE_GLOBAL
+C
+C---------------------------------------------------------------------------C
+C                     (  Serial Version  8/30/05  )                         C
+C  This Routine writes a message-passing file "DG.18" for each subdomain    C
+C  of the domain decomposition created by DECOMP.                           C
+C                                                                           C
+C  This version is compatible with hp_DG_ADCIRC v10_sb3                     C
+C  (S. Bunya)                                                               C
+C  namo - put this in adcirc                                                C
+C---------------------------------------------------------------------------C
+C
+cjjw - added 1 line
+      IMPLICIT NONE
+      INTEGER N1,N2,N3,PE1,PE2,PE3
+      INTEGER I,J,K,ITEMP,IPR,IPR1
+      INTEGER INDEX,ITOT,IEL,IELG,ILNODE,IPROC,ITYPE
+      INTEGER NEL,MNEL,NRES_ELEM,IRES
+      INTEGER,ALLOCATABLE :: COMM_EL(:),RES_ELEM(:)
+      CHARACTER LOCFN*14,PE*6
+      integer res_tot
+C
+C  Allocate local arrays
+C
+      ALLOCATE ( RES_ELEM(MNEP) )
+
+C
+C--Set the array size to be the maximum number of communicating elements
+C
+      MNEL = 0
+      DO I = 1,NPROC
+        IF(NIEL_RECV(I).GT.MNEL) MNEL = NIEL_RECV(I)
+        IF(NIEL_SEND(I).GT.MNEL) MNEL = NIEL_SEND(I)
+      ENDDO
+      ALLOCATE( COMM_EL(MNEL) )
+
+C
+C--Write Message-Passing File for each PE
+C
+      res_tot = 0
+      DO 1000 I = 1,NPROC
+C
+        LOCFN(1:14) = 'PE0000/DG.18'
+        WRITE(LOCFN(3:6),'(I4.4)') I-1
+        OPEN (181,FILE=LOCFN)
+C
+C--Write the Resident Node List
+C
+        NRES_ELEM = 0
+        DO J = 1,NELP(I)
+          IELG = abs(IMAP_EL_LG(J,I))
+
+          N1 = NNEG(1,IELG)
+          N2 = NNEG(2,IELG)
+          N3 = NNEG(3,IELG)
+
+          PE1 = IMAP_NOD_GL(1,N1)
+          PE2 = IMAP_NOD_GL(1,N2)
+          PE3 = IMAP_NOD_GL(1,N3)
+
+          ! namo
+c$$$          IF (EL_SHARE(IELG).eq.I) THEN
+c$$$             NRES_ELEM = NRES_ELEM + 1
+c$$$          END IF
+
+          IF (RESIDENT_EL(PE1,PE2,PE3,I)) NRES_ELEM = NRES_ELEM + 1
+        ENDDO
+        res_tot = res_tot + nres_elem
+
+        WRITE(181,3015) (I-1),NRES_ELEM
+
+        ITOT = 0
+        DO J = 1,NELP(I)
+          IELG = abs(IMAP_EL_LG(J,I))
+
+          N1 = NNEG(1,IELG)
+          N2 = NNEG(2,IELG)
+          N3 = NNEG(3,IELG)
+
+          PE1 = IMAP_NOD_GL(1,N1)
+          PE2 = IMAP_NOD_GL(1,N2)
+          PE3 = IMAP_NOD_GL(1,N3)
+
+          IRES = 0
+
+c$$$          IF (EL_SHARE(IELG).eq.I) THEN
+c$$$             ITOT = ITOT + 1
+c$$$             RES_ELEM(ITOT) = J
+c$$$          ENDIF
+          IF (RESIDENT_EL(PE1,PE2,PE3,I)) IRES = 1
+
+          IF(IRES.EQ.1)THEN
+            ITOT = ITOT + 1
+            RES_ELEM(ITOT) = J
+          ENDIF
+        ENDDO
+        WRITE(181,1130) (RES_ELEM(J),J=1,ITOT)
+C
+C--Write the Number of Communicating PEs and the maximum number of send/receive elements
+C
+C         IF(NIEL_RECV(I).GT.NIEL_SEND(I)) THEN
+C           MNEL = NIEL_RECV(I)
+C         ELSE
+C          MNEL = NIEL_SEND(I)
+C         ENDIF
+
+        WRITE(181,3020) NUM_COMM_PE_RECV(I),NUM_COMM_PE_SEND(I)
+C
+C--Write the Receive List
+C
+        DO J = 1,NPROC
+          NEL = 0
+          DO K = 1,NIEL_RECV(I)
+            IF(IEL_RECV(1,K,I).EQ.J) THEN
+              NEL = NEL + 1
+              COMM_EL(NEL) = IEL_RECV(2,K,I)
+            ENDIF
+          ENDDO
+          IF(NEL.GT.0) THEN
+            WRITE(181,3030) (J-1), NEL
+            WRITE(181,1130) (COMM_EL(K),K=1,NEL)
+          ENDIF
+        ENDDO
+C
+C--   write the send list
+C
+        DO J = 1,NPROC
+          NEL = 0
+          DO K = 1,NIEL_SEND(I)
+            IF(IEL_SEND(1,K,I).EQ.J) THEN
+              NEL = NEL + 1
+              COMM_EL(NEL) = IEL_SEND(2,K,I)
+            ENDIF
+          ENDDO
+          IF(NEL.GT.0) THEN
+            WRITE(181,3040) (J-1), NEL
+            WRITE(181,1130) (COMM_EL(K),K=1,NEL)
+          ENDIF
+        ENDDO
+
+        CLOSE(181)
+C
+ 1000 CONTINUE
+
+      DEALLOCATE( COMM_EL )
+
+C
+C--Compute the share edge to all edge ratio (in %)
+C
+      print *, " "
+      print *, "Communication Data (DG)"
+      print *, "DOMAIN  COMM_PE  %(SHARD_EL/ALL)"
+      print *, "------  -------  ---------------"
+      DO I=1, NPROC
+         PE(1:6) = 'PE0000'
+         WRITE(PE(3:6),'(I4.4)') I-1
+         WRITE(6,92) PE, NUM_COMM_PE(I),
+     &               (NIEL_RECV(I)+NIEL_SEND(I))/REAL(NELP(I))*100.0
+      ENDDO
+
+      print *, 'TOTAL resident elements: ', res_tot
+      IF (res_tot.NE.NELG) THEN
+        print *, 'WARNING: resident elements in DG.18 (', res_tot,
+     &     ') differ from the global element count (', NELG, ')'
+      ENDIF
+C
+  92  FORMAT(1X,A6,2X,I7,2X,F9.2)
+1130  FORMAT(8X,9I8)
+3010  FORMAT('LPE ID  ',I8)
+3015  FORMAT('RES ELEM',2I8)
+3020  FORMAT('COMM PE ',3I8)
+3030  FORMAT('RECV PE ',2I8)
+3040  FORMAT('SEND PE ',2I8)
+C
+      RETURN
+
+      CONTAINS
+
+C     Element ownership written to DG.18 (RESELEM in padcirc), consistent
+C     with the halo exchange built in decomp.F (STEP 9-DG-1): an element
+C     with two or three vertices in subdomain IP is computed there and sent
+C     to the others; an element whose vertices lie in three different
+C     subdomains is computed by the lowest numbered one and sent to the
+C     other two. Every element has exactly one owner.
+      LOGICAL FUNCTION RESIDENT_EL(P1,P2,P3,IP)
+      INTEGER, INTENT(IN) :: P1, P2, P3, IP
+      INTEGER NON
+      NON = 0
+      IF (P1.EQ.IP) NON = NON + 1
+      IF (P2.EQ.IP) NON = NON + 1
+      IF (P3.EQ.IP) NON = NON + 1
+      IF (NON.GE.2) THEN
+        RESIDENT_EL = .TRUE.
+      ELSE IF (NON.EQ.1.AND.P1.NE.P2.AND.P2.NE.P3.AND.P3.NE.P1) THEN
+        RESIDENT_EL = IP.EQ.MIN(P1,P2,P3)
+      ELSE
+        RESIDENT_EL = .FALSE.
+      ENDIF
+      END FUNCTION RESIDENT_EL
+
+      END
 
       SUBROUTINE PREP19()
       USE PRE_GLOBAL

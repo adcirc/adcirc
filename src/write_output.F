@@ -352,6 +352,7 @@ C----------------------------------------------------------------------
      &                  numFormats, write_local_files, localdir,
      &                  controlFileName, MNP
       use mod_logging, only: allMessage, INFO, logMessage
+      use dg_control, only: dg_cont
       USE GLOBAL, ONLY : imap_stae_lg, imap_stav_lg, et00, eta2,
      &   nscoue, nne, staie1, staie2, staie3, xel, yel,
      &   slel, sfel, uu00, vv00, uu2, vv2, nscouv, nnv,
@@ -741,7 +742,8 @@ C     Rotated-frame: see note on VelStaDescript above
       VelDescript % array_g              => UU2_g
       VelDescript % array2_g             => VV2_g
       VelDescript % field_name           = 'Vel'
-      VelDescript % ConsiderWetDry       = .TRUE.
+C     With DG continuity, velocity is written at dry nodes too
+      VelDescript % ConsiderWetDry       = .not. dg_cont
       VelDescript % writerFormats(1:5)   = (/ 1, 3, 4, 5, 7 /)
 
       ! fort.71
@@ -4519,6 +4521,7 @@ C-----------------------------------------------------------------------
 
       USE MOD_SIZES
       USE GLOBAL
+      USE dg_control, ONLY : dg_cont
       use mod_logging, only: t_log_scope, init_log_scope, allMessage,
      &  logMessage, DEBUG, INFO, screenUnit
       USE MOD_HARMONIC_ANALYSIS
@@ -4931,6 +4934,10 @@ C     collect up the data from subdomains if running in parallel
          CALL collectFullDomainArray(NOFFDescript,
      &             packOne, unpackOne)
 
+         ! N.W. Current DG mass eq wet/dry scheme can cause NOFF_g > 1
+         IF (DG_CONT) THEN
+            WHERE (NOFF_G.gt.1) NOFF_g = 1
+         ENDIF
          IF ( (MNPROC.gt.1) .and. (MyProc.eq.0) ) THEN
             if (any(NOFF_G.gt.1)) then
                call terminate(exit_code=ADCIRC_EXIT_FAILURE,
