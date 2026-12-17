@@ -1507,9 +1507,15 @@ C  ghost nodes)
      &           'ERROR: The land boundary number ',k,
      &           ' is only one node long in subdomain ',iproc,'.'
                if ( strictBoundaries.eqv..false. ) then
+                  ! Only a removed flux boundary leaves fort.20 values
+                  ! to skip. A removed zero-flux boundary may share its
+                  ! node with a flux boundary that stays on the subdomain.
+                  SELECT CASE(MOD(ABS(IBTYPE(K)),100))
+                  CASE(2,12,22,32,52)
                   NNBVVGRP = NNBVVGRP + 1
                   NBVVGRP(1,NNBVVGRP) = IPROC                         ! Store the PE number for later use in prep20. sb
                   NBVVGRP(2,NNBVVGRP) = IMAP_NOD_LG(NBVVP(K,1),IPROC) ! Store the global node number for later use in prep20. sb
+                  END SELECT
                   NVELLP(K) = 0
                   write(*,'(a)') 'INFO: Eliminating hanging boundary'
      &            //' node from this subdomain.'
