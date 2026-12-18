@@ -427,11 +427,11 @@ C                                      ! Boundary Node I on PE
       INTEGER,ALLOCATABLE::IBCONNRP(:,:)
 C
       INTEGER            ::NNBVVGRP    ! NNBVVGRP Number of hanging nodes on
-C                                      ! removed land boundary segments
-      INTEGER,ALLOCATABLE::NBVVGRP(:,:)! NBVVGRP(2,I) List of global node numbers 
-                                       ! of hanging nodes on removed land boundary  
-                                       ! segments (1,I) and 
-                                       ! their processor numbers (2,I)
+C                                      ! removed flux boundary segments
+      INTEGER,ALLOCATABLE::NBVVGRP(:,:)! NBVVGRP(1,I) Subdomain (PE) number and
+                                       ! NBVVGRP(2,I) global node number of the
+                                       ! Ith hanging node on a removed flux
+                                       ! boundary segment
 
       INTEGER,ALLOCATABLE::NNSTA3DDP(:)! Number of 3D density stations on (PE)
       INTEGER,ALLOCATABLE::NNSTA3DVP(:)! Number of 3D velocity stations on (PE)
